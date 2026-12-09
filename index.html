@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+<script src="voice.js" defer></script>
 <style>
 /* VOICE: 欢快、幼稚、像周六早上的动画片，每一下都“砰”的一声
    IDEA: 贴纸风卡通冒险——跳一下绳，就朝捣蛋怪发射一颗星星
@@ -473,14 +474,22 @@ function liveStreak(p){return(p.lastDay===dayStr()||p.lastDay===yday())?p.streak
 
 /* ========== 声音 ========== */
 let AC=null,MG=null;
-function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.55;MG.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.55;MG.connect(AC.destination);setTimeout(voiceLoad,300)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
 const NF=n=>440*2**((n-69)/12);
+const MEL=[0,2,4,7,4,2,4,7,9,7,9,12,9,7,4,2,0,4,7,12,9,7,4,7,9,12,14,12,9,7,4,2];
 function tone(f,d,type='sine',vol=.3,when=0,slide=0){if(!AC)return;const t=AC.currentTime+Math.max(0,when),o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(MG);o.start(t);o.stop(t+d+.03)}
 let NB=null;function noise(d,vol=.2,when=0,hp=800){if(!AC)return;if(!NB){NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const ch=NB.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1}const t=AC.currentTime+Math.max(0,when),s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;f.type='highpass';f.frequency.value=hp;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f);f.connect(g);g.connect(MG);s.start(t,Math.random()*.5,d+.05)}
 let lastHit=0;
 function sfx(k,x=0){if(!SET().sfx||!audio())return;if(TS()>5&&k!=='defeat'&&k!=='hatch')return;
 switch(k){
-case'jump':tone(NF(67+x),.13,'triangle',.2,0,1.7);break;
+case'jump':{const tr=tierOf(x),n=72+MEL[(Math.max(1,x)-1)%MEL.length];tone(NF(n),.17,tr>=2?'square':'triangle',tr>=2?.08:.2);if(tr>=1)tone(NF(n+12),.1,'sine',.06);if(tr>=2)tone(NF(n+4),.15,'triangle',.07);if(tr>=3)tone(NF(n+7),.15,'triangle',.06);if(tr>=4)noise(.05,.05,0,6000);tone(120,.07,'sine',.14,0,.6);break}
+case'ten':[0,4,7,12].forEach((q,i)=>tone(NF(84+q),.12,'triangle',.11,i*.045));noise(.12,.04,.1,7000);break;
+case'crit':noise(.2,.32,0,700);tone(240,.28,'sawtooth',.12,0,.3);[0,7,12,19].forEach((q,i)=>tone(NF(79+q),.2,'square',.07,.05+i*.045));break;
+case'knock':tone(NF(62+x*3),.11,'square',.09);noise(.05,.16,0,1200);break;
+case'drop':tone(95,.3,'sine',.38,0,.4);noise(.16,.22,0,400);[0,5,9,12].forEach((q,i)=>tone(NF(88+q),.14,'triangle',.08,.22+i*.06));break;
+case'grunt':tone(190,.32,'sawtooth',.1,0,.55);tone(150,.3,'square',.05,.05,.5);break;
+case'horn':[0,4,7].forEach(q=>tone(NF(60+q),.42,'square',.055));tone(NF(72),.6,'triangle',.1,.22);tone(NF(79),.5,'triangle',.08,.4);break;
+case'cd':tone(NF(84+(10-x)),.08,'square',.08);break;
 case'hit':{const n=performance.now();if(n-lastHit<60)break;lastHit=n;noise(.07,.16,0,1800);tone(160,.1,'sine',.32,0,.45);break}
 case'coin':tone(NF(88),.07,'square',.05);tone(NF(95),.14,'square',.05,.06);break;
 case'combo':[0,4,7,12].forEach((s,i)=>tone(NF(76+s+x),.16,'triangle',.17,i*.06));break;
@@ -501,11 +510,33 @@ function musicStart(){if(!SET().music||!audio()||MU.on||TS()>5)return;MU.on=true
 function musicStop(){MU.on=false;clearInterval(MU.iv)}
 function kick(w){const t=AC.currentTime+w,o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g);g.connect(MG);o.start(t);o.stop(t+.18)}
 function musicTick(){if(!AC||!MU.on)return;const sp=60/(S&&S.sprint?148:118)/4;while(MU.next<AC.currentTime+.16){const st=MU.step%64,ch=CHD[Math.floor(st/16)],w=MU.next-AC.currentTime;
- if(st%4===0)kick(w);if(st%4===2)noise(.03,.035,w,7000);if(st%8===0)tone(NF(ch[0]-24),sp*3.6,'triangle',.09,w);if(st%2===0)tone(NF(ch[(st/2|0)%4]+12),sp*1.5,'square',.022,w);if(S&&S.sprint&&st%2===1)tone(NF(ch[(st+1)%4]+24),sp,'triangle',.02,w);
+ const tr=S&&G.phase==='play'?tierOf(S.combo):0;if(st%4===0)kick(w);if(tr>=1&&st%4===2)noise(.03,.035,w,7000);if(st%8===0)tone(NF(ch[0]-24),sp*3.6,'triangle',.09,w);if(st%(tr>=2?2:4)===0)tone(NF(ch[(st/2|0)%4]+12),sp*1.5,'square',.022,w);if((tr>=3||(S&&S.sprint))&&st%2===1)tone(NF(ch[(st+1)%4]+24),sp,'triangle',.02,w);if(tr>=4&&st%8===4)noise(.08,.05,w,5000);
  MU.next+=sp;MU.step++}}
 let zhV=null;function pickV(){try{const v=speechSynthesis.getVoices();zhV=v.find(x=>/zh[-_]CN/i.test(x.lang))||v.find(x=>/^zh/i.test(x.lang))||null}catch(e){}}
 if('speechSynthesis' in window){pickV();try{speechSynthesis.onvoiceschanged=pickV}catch(e){}}
-function say(t,urgent){if(!SET().voice||!('speechSynthesis' in window)||TS()>1)return;try{if(urgent||speechSynthesis.pending)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';if(zhV)u.voice=zhV;u.rate=1.08;u.pitch=1.35;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
+const VTXT={"warm": "出发前，先热身一下！", "cal_back": "往后退一点，让我看到你的全身！", "cal_still": "看到你啦！站好别动，准备变身！", "tf_0": "变身成功！你戴上了闪电头带！", "tf_1": "变身成功！你戴上了猫猫耳朵！", "tf_2": "变身成功！你戴上了恐龙帽！", "tf_3": "变身成功！你戴上了维京角盔！", "tf_4": "变身成功！你戴上了宇航头盔！", "tf_5": "变身成功！你戴上了星星法师帽！", "tf_6": "变身成功！你戴上了金色王冠！", "cal_jump": "原地跳三下试试！", "cal_ok": "识别成功，出发！", "n_1": "一！", "n_2": "二！", "n_3": "三！", "n_4": "四！", "n_5": "五！", "n_6": "六！", "n_7": "七！", "n_8": "八！", "n_9": "九！", "n_10": "十！", "start_0": "冒险开始！鼻涕怪来捣蛋了，每跳一下，就打它一下！", "come_0": "鼻涕怪来捣蛋了，快跳起来打倒它！", "hp25_0": "鼻涕怪快不行了！", "def_0": "打败了鼻涕怪！", "rest_0": "补给站到啦！喝两口水，深呼吸。下一站，鼻涕怪在等你！", "start_1": "冒险开始！臭袜子怪来捣蛋了，每跳一下，就打它一下！", "come_1": "臭袜子怪来捣蛋了，快跳起来打倒它！", "hp25_1": "臭袜子怪快不行了！", "def_1": "打败了臭袜子怪！", "rest_1": "补给站到啦！喝两口水，深呼吸。下一站，臭袜子怪在等你！", "start_2": "冒险开始！打嗝怪来捣蛋了，每跳一下，就打它一下！", "come_2": "打嗝怪来捣蛋了，快跳起来打倒它！", "hp25_2": "打嗝怪快不行了！", "def_2": "打败了打嗝怪！", "rest_2": "补给站到啦！喝两口水，深呼吸。下一站，打嗝怪在等你！", "start_3": "冒险开始！瞌睡怪来捣蛋了，每跳一下，就打它一下！", "come_3": "瞌睡怪来捣蛋了，快跳起来打倒它！", "hp25_3": "瞌睡怪快不行了！", "def_3": "打败了瞌睡怪！", "rest_3": "补给站到啦！喝两口水，深呼吸。下一站，瞌睡怪在等你！", "start_4": "冒险开始！喷嚏怪来捣蛋了，每跳一下，就打它一下！", "come_4": "喷嚏怪来捣蛋了，快跳起来打倒它！", "hp25_4": "喷嚏怪快不行了！", "def_4": "打败了喷嚏怪！", "rest_4": "补给站到啦！喝两口水，深呼吸。下一站，喷嚏怪在等你！", "start_5": "冒险开始！乱涂怪来捣蛋了，每跳一下，就打它一下！", "come_5": "乱涂怪来捣蛋了，快跳起来打倒它！", "hp25_5": "乱涂怪快不行了！", "def_5": "打败了乱涂怪！", "rest_5": "补给站到啦！喝两口水，深呼吸。下一站，乱涂怪在等你！", "start_6": "冒险开始！挠痒怪来捣蛋了，每跳一下，就打它一下！", "come_6": "挠痒怪来捣蛋了，快跳起来打倒它！", "hp25_6": "挠痒怪快不行了！", "def_6": "打败了挠痒怪！", "rest_6": "补给站到啦！喝两口水，深呼吸。下一站，挠痒怪在等你！", "start_7": "冒险开始！哈欠怪来捣蛋了，每跳一下，就打它一下！", "come_7": "哈欠怪来捣蛋了，快跳起来打倒它！", "hp25_7": "哈欠怪快不行了！", "def_7": "打败了哈欠怪！", "rest_7": "补给站到啦！喝两口水，深呼吸。下一站，哈欠怪在等你！", "start_8": "冒险开始！噗噗怪来捣蛋了，每跳一下，就打它一下！", "come_8": "噗噗怪来捣蛋了，快跳起来打倒它！", "hp25_8": "噗噗怪快不行了！", "def_8": "打败了噗噗怪！", "rest_8": "补给站到啦！喝两口水，深呼吸。下一站，噗噗怪在等你！", "start_9": "冒险开始！捣蛋大王来捣蛋了，每跳一下，就打它一下！", "come_9": "捣蛋大王来捣蛋了，快跳起来打倒它！", "hp25_9": "捣蛋大王快不行了！", "def_9": "打败了捣蛋大王！", "rest_9": "补给站到啦！喝两口水，深呼吸。下一站，捣蛋大王在等你！", "back": "欢迎回来，继续冒险！", "st_1": "第一站！", "st_2": "第二站！", "st_3": "第三站！", "st_4": "第四站！", "st_5": "第五站！", "st_6": "第六站！", "st_7": "第七站！", "st_8": "第八站！", "st_9": "第九站！", "st_10": "第十站！", "st_x": "下一站！", "pl_0": "果冻星！", "pl_1": "蘑菇星！", "pl_2": "冰淇淋星！", "pl_3": "泡泡星！", "pl_4": "火山星！", "pl_5": "糖果星！", "pl_6": "彩虹星！", "pl_7": "闪电星！", "pl_8": "月亮星！", "pl_9": "星星王国！", "hp75": "好样的！已经打掉四分之一啦！", "hp50": "打掉一半啦！再坚持一下！", "hp10": "最后十下，打倒它！", "c_10": "十连击！金币翻倍！", "c_30": "三十连击！金币三倍！", "c_60": "六十连击！金币四倍！", "c_100": "一百连击！金币五倍！超级厉害！", "c_150": "一百五十连击！太厉害啦！", "c_200": "二百连击！太厉害啦！", "c_250": "二百五十连击！太厉害啦！", "c_300": "三百连击！太厉害啦！", "c_400": "四百连击！太厉害啦！", "c_500": "五百连击！太厉害啦！", "beat": "超过上次的自己啦！", "brk_0": "没关系，接着跳！", "brk_1": "断了没事，再来一串！", "brk_2": "深呼吸，继续加油！", "idle_0": "加油，继续跳！", "idle_1": "怪兽在等你哦，接着跳！", "pr_0": "太棒了！", "pr_1": "好厉害！", "pr_2": "跳得真稳！", "pr_3": "你是跳绳高手！", "pr_4": "继续保持！", "pr_5": "真了不起！", "pr_6": "越跳越好啦！", "crit_0": "暴击！", "crit_1": "超级一击！", "crit_2": "打中要害啦！", "chest_drop": "宝箱掉下来啦！再跳五下打开它！", "chest_coin": "宝箱打开啦！得到好多金币！", "chest_dbl": "哇，双倍金币！接下来三十下，金币翻倍！", "dbl_end": "双倍金币结束啦，继续冲！", "tot_500": "已经跳了五百下！", "tot_1000": "已经跳了一千下！", "tot_1500": "已经跳了一千五百下！", "tot_2000": "已经跳了二千下！", "tot_2500": "已经跳了二千五百下！", "tot_3000": "已经跳了三千下！", "tot_3500": "已经跳了三千五百下！", "tot_4000": "已经跳了四千下！", "tot_4500": "已经跳了四千五百下！", "tot_5000": "已经跳了五千下！", "half": "已经一半啦，你太厉害了！", "sprint": "最后两百下，冲刺！", "last100": "最后一百下！", "egg_cam": "跳三下，把蛋震开！", "egg_tap": "点三下，把蛋敲开！", "egg_more": "再来一下！", "hatch_0": "孵出来啦！是一只新星宠！", "hatch_1": "哇！是稀有星宠！", "hatch_2": "天哪！是传说星宠！", "go": "出发！", "lost": "我看不到你啦，回到画面里来！", "found": "找到你啦，继续跳！", "photo": "变身照时间！摆一个最酷的胜利姿势！", "fin_done": "恭喜你完成今天的冒险！你是跳绳小英雄！", "fin_part": "今天也很棒！下次继续冒险！", "lv_1": "升级啦！你现在是跳跳学徒！", "lv_2": "升级啦！你现在是跳跳小兵！", "lv_3": "升级啦！你现在是跳跳骑士！", "lv_4": "升级啦！你现在是星际跳侠！", "lv_5": "升级啦！你现在是跳跳队长！", "lv_6": "升级啦！你现在是银河勇士！", "lv_7": "升级啦！你现在是星球守护者！", "lv_8": "升级啦！你现在是宇宙跳跳王！", "lv_9": "升级啦！你现在是传说跳神！", "lv_10": "升级啦！你现在是超级传说跳神！", "badge": "获得新徽章啦！", "pause": "暂停一下，休息好了再继续！", "hi_0": "吸溜，我的鼻涕可多啦！", "ms_0_0": "我的鼻涕要掉啦！", "ms_0_1": "别打啦，吸溜！", "ms_0_2": "鼻涕泡泡破啦！", "hi_1": "闻闻我的臭袜子！", "ms_1_0": "我三年没洗澡！", "ms_1_1": "好臭好臭，别过来！", "ms_1_2": "袜子破洞啦！", "hi_2": "嗝！你打不过我！", "ms_2_0": "哎呀，打嗝啦！", "ms_2_1": "打嗝停不下来！", "ms_2_2": "救命，一直打嗝！", "hi_3": "呼噜，谁敢吵醒我？", "ms_3_0": "谁吵醒我？", "ms_3_1": "让我再睡五分钟！", "ms_3_2": "好困，打不动了！", "hi_4": "阿嚏！喷你一脸！", "ms_4_0": "阿嚏！", "ms_4_1": "鼻子好痒！", "ms_4_2": "阿嚏阿嚏！", "hi_5": "我要把你画成大花脸！", "ms_5_0": "我把墙全涂花啦！", "ms_5_1": "蜡笔给我！", "ms_5_2": "别擦我的画！", "hi_6": "嘿嘿，我要挠你痒痒！", "ms_6_0": "哈哈哈好痒！", "ms_6_1": "别挠我咯吱窝！", "ms_6_2": "哈哈哈，我投降！", "hi_7": "啊哈，你也会困的！", "ms_7_0": "好困呀！", "ms_7_1": "打哈欠会传染哦！", "ms_7_2": "我要睡着啦！", "hi_8": "噗，闻到了吗？", "ms_8_0": "不是我放的！", "ms_8_1": "好臭好臭！", "ms_8_2": "噗噗噗，我错啦！", "hi_9": "我是捣蛋大王！你打不倒我！", "ms_9_0": "我才是最厉害的！", "ms_9_1": "你怎么这么能跳！", "ms_9_2": "不可能！我要输了？", "ko_0": "啊，我输啦！", "ko_1": "哇呀呀，我投降！", "ko_2": "不要啊！", "hurt_0": "哎哟！", "hurt_1": "好痛！", "hurt_2": "哇呀！"};
+const VMON=new Set(["hi_0", "ms_0_0", "ms_0_1", "ms_0_2", "hi_1", "ms_1_0", "ms_1_1", "ms_1_2", "hi_2", "ms_2_0", "ms_2_1", "ms_2_2", "hi_3", "ms_3_0", "ms_3_1", "ms_3_2", "hi_4", "ms_4_0", "ms_4_1", "ms_4_2", "hi_5", "ms_5_0", "ms_5_1", "ms_5_2", "hi_6", "ms_6_0", "ms_6_1", "ms_6_2", "hi_7", "ms_7_0", "ms_7_1", "ms_7_2", "hi_8", "ms_8_0", "ms_8_1", "ms_8_2", "hi_9", "ms_9_0", "ms_9_1", "ms_9_2", "ko_0", "ko_1", "ko_2", "hurt_0", "hurt_1", "hurt_2"]);
+const VC={buf:{},loading:false};
+async function decodeKey(k){if(VC.buf[k])return VC.buf[k];const b64=window.VOICE&&window.VOICE[k];if(!b64||!AC)return null;const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const b=await AC.decodeAudioData(u.buffer);VC.buf[k]=b;return b}
+async function voiceLoad(){if(VC.loading||!AC)return;if(!window.VOICE){setTimeout(voiceLoad,1500);return}VC.loading=true;for(const k of Object.keys(window.VOICE)){try{await decodeKey(k)}catch(e){}}}
+const VO={q:[],busy:false,cur:null,src:null,cool:{},log:[],played:[],lp:-1};
+function vo(key,o={}){const pri=o.pri||1,now=performance.now();VO.log.push([Math.round(now),pri,key]);if(VO.log.length>400)VO.log.shift();
+ if(!SET().voice||TS()>1)return;
+ if(o.ck&&o.cd&&VO.cool[o.ck]&&now-VO.cool[o.ck]<o.cd)return;if(o.ck)VO.cool[o.ck]=now;
+ const it={key,pri,at:now,age:o.age||(pri>=2?4500:2500)};
+ if(pri>=3){VO.q=[];vStop()}else if(VO.busy&&VO.cur&&VO.cur.pri<=1&&pri>=2)vStop();
+ VO.q.push(it);VO.q.sort((a,b)=>b.pri-a.pri||a.at-b.at);if(VO.q.length>5)VO.q.length=5;vPump()}
+function vStop(){try{if(VO.src){VO.src.onended=null;VO.src.stop()}}catch(e){}try{if('speechSynthesis' in window)speechSynthesis.cancel()}catch(e){}VO.src=null;VO.busy=false;VO.cur=null}
+function duck(on){if(MG&&AC)try{MG.gain.setTargetAtTime(on?.28:.55,AC.currentTime,.08)}catch(e){}}
+async function vPump(){if(VO.busy)return;const now=performance.now();let it;while((it=VO.q.shift())){if(it.pri<3&&now-it.at>it.age)continue;break}
+ if(!it){duck(false);return}
+ VO.busy=true;VO.cur=it;duck(true);const fin=()=>{if(VO.cur!==it)return;VO.busy=false;VO.cur=null;VO.src=null;setTimeout(vPump,90)};
+ let b=null;try{b=await decodeKey(it.key)}catch(e){}
+ if(VO.cur!==it)return;VO.played.push([Math.round(performance.now()),it.key,b?'clip':'tts']);if(VO.played.length>400)VO.played.shift();
+ if(b&&AC){const sN=AC.createBufferSource(),g=AC.createGain();sN.buffer=b;g.gain.value=1;sN.connect(g);g.connect(AC.destination);sN.onended=fin;VO.src=sN;sN.start();setTimeout(fin,b.duration*1000+500);return}
+ const t=VTXT[it.key];if(!t||!('speechSynthesis' in window)){setTimeout(fin,300);return}
+ try{const u=new SpeechSynthesisUtterance(t),m=VMON.has(it.key);u.lang='zh-CN';if(zhV)u.voice=zhV;u.pitch=m?.4:1.6;u.rate=m?.95:1.15;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);setTimeout(fin,1000+t.length*330)}catch(e){fin()}}
+function praise(pri=1){let i;do{i=Math.random()*7|0}while(i===VO.lp);VO.lp=i;vo('pr_'+i,{pri,ck:'praise',cd:4000,age:9000})}
 
 /* ========== 画布与绘图 ========== */
 const cv=$('#cv'),ctx=cv.getContext('2d');let W=0,H=0,DPR=1;
@@ -742,39 +773,43 @@ function jump(){
  const now=performance.now();
  if(S.combo>0&&now-S.lastJump<=comboGap())S.combo++;else S.combo=1;
  S.lastJump=now;S.count++;S.stageLeft--;if(S.combo>S.maxCombo)S.maxCombo=S.combo;
- const tier=tierOf(S.combo),mult=MULT[tier]*(S.dbl>0?2:1);if(S.dbl>0)S.dbl--;S.coins+=mult;
- heroJump();shoot(tier,mult);sfx('jump',Math.min(14,tier*3+(S.combo%4)));
- const m=G.mon;m.hp=S.stageLeft;const r=m.hp/m.max;for(const th of[.7,.4,.12])if(r<=th&&!m.said[th]){m.said[th]=1;m.bub={txt:MONS[m.type].say[[.7,.4,.12].indexOf(th)],until:G.t+2.2/Math.min(TS(),3)}}
+ const tier=tierOf(S.combo),mult=MULT[tier]*(S.dbl>0?2:1);if(S.dbl>0){S.dbl--;if(!S.dbl)vo('dbl_end',{pri:1})}S.coins+=mult;
+ const crit=S.count>5&&S.stageLeft>12&&!G.chest&&Math.random()<.04;if(crit){S.coins+=mult*4;vo('crit_'+(Math.random()*3|0),{pri:1,ck:'crit',cd:5000})}
+ heroJump();shoot(tier,mult,crit);sfx('jump',S.combo);
+ const m=G.mon;m.hp=S.stageLeft;const r=m.hp/m.max;for(const th of[.7,.4,.12])if(r<=th&&!m.said[th]){m.said[th]=1;const si=[.7,.4,.12].indexOf(th);m.bub={txt:MONS[m.type].say[si],until:G.t+2.2/Math.min(TS(),3)};vo(`ms_${m.type}_${si}`,{pri:1,ck:'mon',cd:3000})}
+ let hpSaid=false;const sl=S.stageLeft,mx=m.max;
+ if(sl===10&&mx>20){vo('hp10',{pri:2});hpSaid=true}else if(mx>=80&&sl===Math.round(mx*.5)){vo('hurt_'+(Math.random()*3|0),{pri:2});vo('hp50',{pri:2,age:7000});sfx('grunt');hpSaid=true}else if(mx>=80&&sl===Math.round(mx*.25)){vo('hurt_'+(Math.random()*3|0),{pri:2});vo('hp25_'+m.type,{pri:2,age:7000});sfx('grunt');hpSaid=true}else if(mx>=120&&sl===Math.round(mx*.75)){vo('hp75',{pri:2});hpSaid=true}
  let shown=false;const left=S.target-S.count;
- if(COMBO_MS.includes(S.combo)){shown=true;banner(`连击 ${S.combo}！`,`金币 ×${MULT[tier]}`,['','blue','green','','pink'][tier]);sfx('combo',tier*2);if(S.combo>=30)say(`连击${S.combo}！`)}
- if(S.prevBest>=10&&S.combo===S.prevBest+1&&!S.beat){S.beat=true;shown=true;banner('超越上次的自己！',`上次最高连击 ${S.prevBest}`,'green',2000);say('超越上次的自己啦！',true);confetti(70);sfx('ms')}
- if(!S.sprint&&S.target>=400&&left===200){S.sprint=true;shown=true;banner('冲刺模式！','最后 200 下，金光闪闪','sprint',2200);say('最后两百下，冲刺！',true);G.flash=.6;G.warp=1;sfx('ms')}
- else if(!S.half&&S.target>=400&&S.count===Math.round(S.target/2)){S.half=true;if(!shown){banner('一半啦！',`已经跳了 ${S.count} 下`,'pink',1800);say('已经一半啦，你太厉害了！')}sfx('ms');shown=true}
- else if(S.count%100===0&&left>0&&!shown){banner(`${S.count} 下！`,'','',1200);say(`${S.count}下！`);sfx('ms')}
- if(left===100&&S.target>=200)say('最后一百下！',true);
- if(left<=10&&left>0)bigNum(left);
- if(G.chest){G.chest.got++;G.chest.shake=1;if(G.chest.got>=G.chest.need)openChest()}else if(S.stageLeft>10&&Math.random()<1/110)spawnChest();
+ if(COMBO_MS.includes(S.combo)){shown=true;banner(`连击 ${S.combo}！`,`金币 ×${MULT[tier]}`,['','blue','green','','pink'][tier]);sfx('combo',tier*2);vo('c_'+S.combo,{pri:2})}
+ if(S.prevBest>=10&&S.combo===S.prevBest+1&&!S.beat){S.beat=true;shown=true;banner('超越上次的自己！',`上次最高连击 ${S.prevBest}`,'green',2000);vo('beat',{pri:3});confetti(70);sfx('ms')}
+ if(!S.sprint&&S.target>=400&&left===200){S.sprint=true;shown=true;banner('冲刺模式！','最后 200 下，金光闪闪','sprint',2200);vo('sprint',{pri:3});G.flash=.6;G.warp=1;sfx('ms')}
+ else if(!S.half&&S.target>=400&&S.count===Math.round(S.target/2)){S.half=true;if(!shown){banner('一半啦！',`已经跳了 ${S.count} 下`,'pink',1800);vo('half',{pri:2})}sfx('ms');shown=true}
+ else if(S.count%100===0&&left>0&&!shown){banner(`${S.count} 下！`,'','',1200);if(S.count%500===0&&S.count<=5000)vo('tot_'+S.count,{pri:2});else if(!hpSaid)praise(1);sfx('ms')}
+ if(left===100&&S.target>=200)vo('last100',{pri:3});
+ const cdn=Math.min(left,S.stageLeft);if(cdn<=10&&cdn>0){sfx('cd',cdn);if(cdn<=5||left<=10)bigNum(cdn)}
+ if(S.count%10===0&&cdn>10&&!hpSaid)sfx('ten');
+ if(G.chest){G.chest.got++;G.chest.shake=1;sfx('knock',G.chest.got);if(G.chest.got>=G.chest.need)openChest()}else if(S.stageLeft>10&&Math.random()<1/110)spawnChest();
  hud(true);const cb=$('#hComboBox');if(S.combo%10===0){cb.classList.remove('hot');void cb.offsetWidth;cb.classList.add('hot')}
  if(S.count%20===0)saveProg();
  if(S.stageLeft<=0)stageClear()}
-function shoot(tier,mult){const L=lay(),{gy,s,mx}=L,T=MONS[G.mon.type];if(L.cam&&CV.ok)G.parts.push({k:'ring',x:CV.cx,y:CV.footY,vx:0,vy:0,rot:0,r:CV.sw*.55,life:.5,max:.5,col:TIERC[tier]});G.projs.push({x0:L.ox,y0:L.oy,x1:mx,y1:gy-s*.62*T.h,t:0,d:.22,r:s*(.13+tier*.035),col:TIERC[tier],tier,mult,rot:0})}
-function updProjs(dt){const{s}=lay();for(const p of G.projs){p.t+=dt/p.d*Math.min(TS(),3);p.rot+=dt*12;if(p.t>=1){p.done=1;const m=G.mon;if(m&&!m.dying){m.shake=s*.06*(1+p.tier*.4);m.flash=.85;m.sq=.1;m.hurt=.18}burst(p.x1,p.y1,4+p.tier*2,[p.col,'#fff','#ffd23f'],.8,.8+p.tier*.1);ftext('+'+p.mult,p.x1+(Math.random()<.5?-1:1)*s*rnd(.55,.85),p.y1-s*.05,p.mult>1?p.col:'#fff',s*(.36+p.tier*.05));coinFly(p.x1,p.y1);sfx('hit');if(p.tier>=3)G.shake=Math.max(G.shake,5)}}G.projs=G.projs.filter(p=>!p.done)}
+function shoot(tier,mult,crit){const L=lay(),{gy,s,mx}=L,T=MONS[G.mon.type];if(L.cam&&CV.ok)G.parts.push({k:'ring',x:CV.cx,y:CV.footY,vx:0,vy:0,rot:0,r:CV.sw*.55,life:.5,max:.5,col:TIERC[tier]});G.projs.push({x0:L.ox,y0:L.oy,x1:mx,y1:gy-s*.62*T.h,t:0,d:.22,r:s*(.13+tier*.035)*(crit?1.8:1),col:crit?'#ff6b6b':TIERC[tier],tier,mult,crit,rot:0})}
+function updProjs(dt){const{s}=lay();for(const p of G.projs){p.t+=dt/p.d*Math.min(TS(),3);p.rot+=dt*12;if(p.t>=1){p.done=1;const m=G.mon;if(m&&!m.dying){m.shake=s*.06*(1+p.tier*.4);m.flash=.85;m.sq=.1;m.hurt=.18}burst(p.x1,p.y1,4+p.tier*2,[p.col,'#fff','#ffd23f'],.8,.8+p.tier*.1);ftext('+'+p.mult,p.x1+(Math.random()<.5?-1:1)*s*rnd(.55,.85),p.y1-s*.05,p.mult>1?p.col:'#fff',s*(.36+p.tier*.05));coinFly(p.x1,p.y1);sfx('hit');if(p.tier>=3)G.shake=Math.max(G.shake,5);if(p.crit){ftext('暴击!',p.x1,p.y1-s*.95,'#ff6b6b',s*.62);G.shake=Math.max(G.shake,9);sfx('crit');burst(p.x1,p.y1,14,['#ff6b6b','#ffcf3f','#fff'],1.3,1.2)}}}G.projs=G.projs.filter(p=>!p.done)}
 function drawProjs(){const{s}=lay();for(const p of G.projs){const e=p.t,x=lerp(p.x0,p.x1,e),y=lerp(p.y0,p.y1,e)-Math.sin(e*Math.PI)*s*.7;ctx.globalAlpha=.35;for(let k=1;k<4;k++){const e2=Math.max(0,e-k*.07),x2=lerp(p.x0,p.x1,e2),y2=lerp(p.y0,p.y1,e2)-Math.sin(e2*Math.PI)*s*.7;ell(ctx,x2,y2,p.r*(1-k*.2),p.r*(1-k*.2));ctx.fillStyle=p.col;ctx.fill()}ctx.globalAlpha=1;starP(ctx,x,y,p.r,p.rot);ctx.fillStyle=p.col;ctx.fill();ctx.lineWidth=Math.max(2.5,s*.035);ctx.strokeStyle=INK;ctx.stroke()}}
-function spawnChest(){const{gy,s,hx,mx}=lay();G.chest={need:5,got:0,shake:0};banner('宝箱掉下来啦！','再跳 5 下就能打开','',1500);sfx('chest')}
-function openChest(){const{gy,s,hx,mx}=lay(),x=(hx+mx)/2,y=gy-s*2.1;S.chests++;let txt;if(Math.random()<.6){const c=Math.round(rnd(20,60));S.coins+=c;txt=`+${c} 金币`}else{S.dbl=30;txt='双倍金币 30 下'}
+function spawnChest(){const{gy,s,hx,mx}=lay();G.chest={need:5,got:0,shake:0};banner('宝箱掉下来啦！','再跳 5 下就能打开','',1500);sfx('drop');vo('chest_drop',{pri:2})}
+function openChest(){const{gy,s,hx,mx}=lay(),x=(hx+mx)/2,y=gy-s*2.1;S.chests++;let txt;if(Math.random()<.6){const c=Math.round(rnd(20,60));S.coins+=c;txt=`+${c} 金币`;vo('chest_coin',{pri:2})}else{S.dbl=30;txt='双倍金币 30 下';vo('chest_dbl',{pri:2})}
  burst(x,y,24,['#ffd23f','#fff','#ff8a3d'],1.2,1.2);sfx('chest');banner('宝箱打开！',txt,'',1600);G.chest=null;hud()}
 
 async function stageClear(){
  const tok=G.tok,{gy,s,mx}=lay(),m=G.mon;G.phase='clear';m.dying=.001;m.bub=null;sfx('defeat');G.shake=10;G.chest=null;
  setTimeout(()=>{burst(mx,gy-s*.7,40,CONF,1.4,1.3);confetti(60)},250/TS());
  if(!S.stageBreak)S.perfect=true;
- const bonus=50;S.coins+=bonus;hud();banner(`打败${MONS[m.type].n}！`,`+${bonus} 金币`,'',1800);say(`打败了${MONS[m.type].n}！`,true);
- saveProg();await wait(1700);if(tok!==G.tok)return;
+ const bonus=50;S.coins+=bonus;hud();banner(`打败${MONS[m.type].n}！`,`+${bonus} 金币`,'',1800);vo('ko_'+(Math.random()*3|0),{pri:3});vo('def_'+m.type,{pri:2,age:8000});
+ saveProg();await wait(2900);if(tok!==G.tok)return;
  await hatch(tok);if(tok!==G.tok)return;
  if(S.stage>=S.stages-1){S.photo=await photoTime(tok);if(tok!==G.tok)return;finishGame(true);return}
  await rest(tok);if(tok!==G.tok)return;
  setupStage(S.stage+1,true);show(null);$('#hud').hidden=false;G.phase='play';S.lastJump=performance.now();G.warp=1.1;G.flash=.5;sfx('whoosh');
- const T=MONS[G.mon.type];banner(`第 ${S.stage+1} 站：${planetName(S.stage)}`,`${T.n} 出现了！`,'blue',2000);say(`飞往${planetName(S.stage)}！${T.n}出现了！`,true);saveProg()}
+ const T=MONS[G.mon.type];banner(`第 ${S.stage+1} 站：${planetName(S.stage)}`,`${T.n} 出现了！`,'blue',2000);vo(S.stage<10?'st_'+(S.stage+1):'st_x',{pri:3});vo('pl_'+planetOf(S.stage),{pri:2,age:12000});vo('come_'+G.mon.type,{pri:2,age:12000});vo('hi_'+G.mon.type,{pri:2,age:14000});sfx('horn');saveProg()}
 function setupStage(i,fresh){if(camStage()&&CV.ok)G.side=CV.cx>W/2?'l':'r';$('#hud').classList.toggle('side-l',G.side==='l');S.stage=i;if(fresh)S.stageLeft=stageSize(i);G.planet=planetOf(i);G.mon={type:monOf(i),max:stageSize(i),hp:S.stageLeft,shown:S.stageLeft,shake:0,flash:0,sq:0,hurt:0,dying:0,said:{},bub:null};S.combo=0;S.stageBreak=false;G.chest=null;buildDots();hud()}
 
 /* ========== 孵蛋 ========== */
@@ -782,11 +817,11 @@ function rollRar(){const r=Math.random();return r<.06?2:r<.32?1:0}
 function makePet(rar){const seed=(Math.random()*2147483647)|0,rng=mulberry(seed^0x5bd1e995),name=PA[rng()*PA.length|0]+PB[rng()*PB.length|0];return{seed,rar,name:(rar===2?'传说·':'')+name,d:dayStr()}}
 function hatch(tok){return new Promise(res=>{G.phase='hatch';$('#hud').hidden=true;G.egg={cr:0,wob:0,rar:rollRar(),pet:null,rv:0};G.hatchRes=res;show('hatch');
  $('#hTitle').textContent='捣蛋怪掉下了一颗星星蛋！';$('#hSub').hidden=false;$('#hSub').textContent=MODE()==='manual'||SET().sim?'点 3 下把蛋敲开！':'原地跳 3 下把蛋震开！（也可以点它）';$('#hInfo').hidden=true;
- say(MODE()==='manual'?'点三下，把蛋敲开！':'跳三下，把蛋震开！')})}
+ vo(MODE()==='manual'?'egg_tap':'egg_cam',{pri:2,age:12000})})}
 async function crackEgg(){const e=G.egg;if(!e||e.pet||G.phase!=='hatch')return;e.cr++;e.wob=1;sfx('crack');if(e.cr<3)return;
  const tok=G.tok,p=P(),pet=makePet(e.rar);p.pets.push(pet);S.pets.push(pet);if(p.comp<0)p.comp=p.pets.length-1;save();e.pet=pet;e.rv=0;sfx('hatch');confetti(e.rar===2?150:70);
  $('#hTitle').textContent=e.rar===2?'哇！传说星宠！':e.rar===1?'是稀有星宠！':'孵出来啦！';$('#hSub').hidden=true;$('#hInfo').hidden=false;$('#hRar').textContent=RAR[e.rar].n;$('#hRar').style.background=RAR[e.rar].c;$('#hName').textContent=pet.name;
- say(e.rar===2?`哇！传说星宠，${pet.name}！`:`孵出了${pet.name}！`,true);
+ vo('hatch_'+e.rar,{pri:3});
  await wait(2800);if(tok!==G.tok)return;G.egg=null;show(null);const r=G.hatchRes;G.hatchRes=null;r&&r()}
 function drawEggScene(){const e=G.egg,cvE=$('#eggCv');if(!e||!$('#hatch').classList.contains('on'))return;const c=cvE.getContext('2d'),w=cvE.width,h=cvE.height;c.clearRect(0,0,w,h);
  if(e.pet){e.rv=Math.min(1,e.rv+G.dt*1.6);c.save();c.translate(w/2,h*.52);c.rotate(G.t*.6);for(let i=0;i<12;i++){c.rotate(Math.PI/6);c.fillStyle=i%2?'rgba(255,255,255,.35)':(RAR[e.rar].c+'66');c.beginPath();c.moveTo(0,0);c.lineTo(-w*.09,-w*.6);c.lineTo(w*.09,-w*.6);c.closePath();c.fill()}c.restore();
@@ -800,8 +835,8 @@ function rest(tok){return new Promise(res=>{G.phase='rest';show('rest');const to
  const go=$('#rGo');go.disabled=true;const arc=$('#rArc');
  const upd=()=>{$('#rNum').textContent=left;arc.style.strokeDashoffset=389.6*(1-left/total);$('#rBreath').textContent=(Math.floor((total-left)/4)%2)?'呼气……':'吸气……'};upd();
  const fin=()=>{if(done)return;done=true;clearInterval(iv);G.restPrev=null;sfx('go');res()};
- const iv=setInterval(()=>{if(tok!==G.tok){clearInterval(iv);return}if(G.paused)return;left--;upd();if(total-left>=Math.min(5,total-1))go.disabled=false;if(left<=3&&left>0)sfx('tick');if(left<=0)fin()},1000/TS());
- go.onclick=fin;say('补给站到啦！喝两口水，深呼吸。')})}
+ const iv=setInterval(()=>{if(tok!==G.tok){clearInterval(iv);return}if(G.paused)return;left--;upd();if(total-left>=Math.min(5,total-1))go.disabled=false;if(left<=3&&left>0){sfx('tick');vo('n_'+left,{pri:2})}if(left<=0)fin()},1000/TS());
+ go.onclick=fin;vo('rest_'+monOf(next),{pri:2,age:12000})})}
 
 /* ========== 开始与结束 ========== */
 async function startGame(resume){
@@ -813,9 +848,9 @@ async function startGame(resume){
  $('#hud').hidden=false;const manual=MODE()==='manual'||st.sim;$('#tapzone').hidden=!manual;$('#tapHint').hidden=!manual||st.sim;
  G.phase='play';G.paused=false;S.lastJump=performance.now();musicStart();hud();
  const T=MONS[G.mon.type];banner(resume?'继续冒险！':`第 ${S.stage+1} 站：${planetName(S.stage)}`,`${T.n} 出现了！`,'blue',2000);
- say(resume?'欢迎回来，继续冒险！':`冒险开始！跳一下，就能打一下${T.n}！`,true);sfx('go');saveProg();
+ if(resume)vo('back',{pri:3});else vo('start_'+G.mon.type,{pri:3});vo('hi_'+G.mon.type,{pri:2,age:14000});sfx('horn');saveProg();
  if(st.sim)simStart()}
-function warmup(tok){return new Promise(res=>{G.phase='warm';show('warm');let n=15;const el=$('#wCount');el.textContent=n;say('出发前，先热身一下！');
+function warmup(tok){return new Promise(res=>{G.phase='warm';show('warm');let n=15;const el=$('#wCount');el.textContent=n;vo('warm',{pri:2});
  const iv=setInterval(()=>{if(tok!==G.tok){clearInterval(iv);return}n--;el.textContent=n;if(n<=0){clearInterval(iv);res()}},1000);$('#wSkip').onclick=()=>{clearInterval(iv);sfx('tap');res()}})}
 function finalize(done){
  const p=P(),s=S,prev=p.sessions[p.sessions.length-1]||null,before={life:p.life,lv:lvOf(p.life),skins:SKINS.map((_,i)=>skinOpen(i,p)),npc:NPCS.filter(n=>p.life>=n.life).length};
@@ -838,11 +873,11 @@ function capturePhoto(){try{const pw=Math.round(Math.min(1080,W*Math.max(1.5,DPR
  c.font=`400 ${Math.round(17*u)}px ${FD}`;c.fillText(`完成 ${S.target} 下 · 最高连击 ${S.maxCombo} · ${dayStr()}`,pw/2,by+62*u);
  return pc.toDataURL('image/jpeg',.88)}catch(e){return null}}
 async function photoTime(tok){if(SET().photo===false)return null;G.phase='photo';show(null);$('#hud').hidden=true;
- confetti(140);banner('变身照时间！','摆一个最酷的胜利姿势','',2400);say('变身照时间！摆一个最酷的胜利姿势！',true);
+ confetti(140);banner('变身照时间！','摆一个最酷的胜利姿势','',2400);vo('photo',{pri:3});
  await wait(2300);for(const n of[3,2,1]){if(tok!==G.tok)return null;bigNum(n);sfx('tick');await wait(950)}
  if(tok!==G.tok)return null;const url=capturePhoto();sfx('shutter');G.flash=.9;await wait(700);return url}
 function finishGame(done){G.tok++;simStop();musicStop();G.phase='result';G.paused=false;$('#hud').hidden=true;$('#tapzone').hidden=true;camStop();
- const r=finalize(done);S.result=r;renderResult(r,done);show('result');if(done){confetti(160);sfx('defeat');say(`恭喜完成${S.target}下！你是跳绳小英雄！`,true)}else say(`今天跳了${S.count}下，也很棒！`,true)}
+ const r=finalize(done);S.result=r;renderResult(r,done);show('result');if(done){confetti(160);sfx('defeat');vo('fin_done',{pri:3})}else vo('fin_part',{pri:3});if(r.lvUp)vo('lv_'+r.lv,{pri:2,age:15000});if(r.nb.length)vo('badge',{pri:2,age:18000})}
 
 /* ========== 结算页 ========== */
 const STAR=`<svg viewBox="0 0 68 68" aria-hidden="true"><path d="M34 4l9 19 21 3-15 15 4 21-19-10-19 10 4-21L4 26l21-3z" fill="#ffd23f" stroke="#1b1f3b" stroke-width="5" stroke-linejoin="round"/><path d="M22 24l6-1" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>`;
@@ -972,13 +1007,13 @@ function calibrate(tok){return new Promise(async res=>{G.phase='calib';G.transfo
 function setCal(h){$('#calMsg').innerHTML=h}
 function calibTick(){if(G.phase!=='calib'||!CAM.on)return;const d=CAM.det;
  if(!CAM.frames)return;
- if(!CV.ok||!d.visible){setCal('往后退一点，让<b>从头到脚</b>都站进框里');return}
+ if(!CV.ok||!d.visible){setCal('往后退一点，让<b>从头到脚</b>都站进框里');vo('cal_back',{pri:2,ck:'cal1',cd:7000});return}
  $('#calTips').hidden=true;
- if(calJ===0&&d.stillMs<900&&!G.transformed){setCal('看到你啦！<b>站好别动</b>，准备变身……');return}
+ if(calJ===0&&d.stillMs<900&&!G.transformed){setCal('看到你啦！<b>站好别动</b>，准备变身……');vo('cal_still',{pri:2,ck:'cal2',cd:7000});return}
  const hat=(SKINS[P().skin]||SKINS[0]).n;
- if(!G.transformed){G.transformed=true;sfx('hatch');burst(CV.tx,CV.ty,30,CONF,1.2,1.2);say(`变身成功！你戴上了${hat}！`,true)}
- if(calJ<3){setCal(`变身成功！戴上了<b>${hat}</b>。原地<b>跳 3 下</b>试试（${calJ}/3）`);$('#calGo').hidden=false}}
-function calibJump(){calJ++;sfx('tap');if(calJ>=3){setCal('识别成功！准备出发！');sfx('go');setTimeout(()=>{if(G.phase==='calib'&&calRes){const r=calRes;calRes=null;r(true)}},900)}}
+ if(!G.transformed){G.transformed=true;sfx('hatch');burst(CV.tx,CV.ty,30,CONF,1.2,1.2);vo('tf_'+(P().skin||0),{pri:3})}
+ if(calJ<3){setCal(`变身成功！戴上了<b>${hat}</b>。原地<b>跳 3 下</b>试试（${calJ}/3）`);$('#calGo').hidden=false;vo('cal_jump',{pri:1,ck:'cal3',cd:8000,age:9000})}}
+function calibJump(){calJ++;sfx('ten');vo('n_'+Math.min(3,calJ),{pri:2});if(calJ>=3){setCal('识别成功！准备出发！');sfx('go');vo('cal_ok',{pri:2});setTimeout(()=>{if(G.phase==='calib'&&calRes){const r=calRes;calRes=null;r(true)}},900)}}
 $('#calGo').onclick=()=>{if(calRes){const r=calRes;calRes=null;r(true)}};
 $('#calManual').onclick=()=>{G.forceManual=true;camStop();toast('这一局改用手动计数');if(calRes){const r=calRes;calRes=null;r(true)}};
 $('#calBack').onclick=()=>{calRes=null;goHome()};
@@ -997,7 +1032,7 @@ addEventListener('keydown',e=>{const tag=(e.target&&e.target.tagName)||'';if(/IN
  if(e.code==='Space'||e.code==='Enter'||e.code==='ArrowUp'){if((G.phase==='play'&&(MODE()==='manual'||SET().sim))||G.phase==='hatch'){e.preventDefault();if(!e.repeat)onJump('key')}}
  if(e.code==='Escape'&&G.phase==='play')pauseGame()});
 function pauseGame(){if(G.phase!=='play'&&G.phase!=='rest')return;G.paused=true;musicStop();if(speechSynthesis)try{speechSynthesis.cancel()}catch(e){}$('#pSub').textContent=`已经跳了 ${S.count} 下，进度都记着呢`;show('pause');saveProg()}
-$('#bPause').onclick=()=>{sfx('tap');pauseGame()};
+$('#bPause').onclick=()=>{sfx('tap');pauseGame();vo('pause',{pri:3})};
 $('#pResume').onclick=()=>{G.paused=false;show(G.phase==='rest'?'rest':null);if(G.phase==='play'){S.combo=0;S.lastJump=performance.now()}musicStart();sfx('go')};
 $('#pHome').onclick=()=>{saveProg();goHome()};
 $('#pEnd').onclick=()=>{finishGame(false)};
@@ -1025,7 +1060,9 @@ function update(dt,now){
  if(G.chest)G.chest.shake=Math.max(0,G.chest.shake-dt*4);
  G.shake=Math.max(0,G.shake-dt*30);G.flash=Math.max(0,G.flash-dt*1.5);G.warp=Math.max(0,G.warp-dt*.8);
  updProjs(dt);updParts(dt);
- if(G.phase==='play'&&!G.paused&&S){S.active+=dt*1000*TS();if(S.combo>0&&now-S.lastJump>comboGap()){if(S.combo>=8){toast(`连击 ${S.combo}！很棒，再来一串～`);sfx('soft')}S.combo=0;S.stageBreak=true;hud()}}
+ if(G.phase==='play'&&!G.paused&&S){S.active+=dt*1000*TS();if(S.combo>0&&now-S.lastJump>comboGap()){if(S.combo>=8){toast(`连击 ${S.combo}！很棒，再来一串～`);sfx('soft');vo('brk_'+(Math.random()*3|0),{pri:1,ck:'brk',cd:8000})}S.combo=0;S.stageBreak=true;hud()}
+  if(S.count>0&&now-S.lastJump>4500)vo('idle_'+(Math.random()*2|0),{pri:1,ck:'idle',cd:11000});
+  if(CAM.on){if(!CV.ok){if(!G.lostAt)G.lostAt=now;else if(now-G.lostAt>2000&&!G.lostSaid){G.lostSaid=1;toast('我看不到你啦，回到画面里来！');vo('lost',{pri:3})}}else{if(G.lostSaid)vo('found',{pri:2});G.lostAt=0;G.lostSaid=0}}}
  if(G.phase==='calib')calibTick()}
 function render(){
  const L=lay(),{gy,s,hx,mx}=L;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.save();if(G.shake>0)ctx.translate(rnd(-1,1)*G.shake,rnd(-1,1)*G.shake);
@@ -1043,7 +1080,7 @@ function render(){
  if(G.restPrev){const c=G.restPrev.c;c.clearRect(0,0,144,144);drawMonster(c,{type:G.restPrev.type,shake:0,flash:0,sq:0,hurt:0,dying:0},72,136,62,G.t)}}
 
 renderHome();requestAnimationFrame(frame);
-window.JJ={drawHat,drawHero,SKINS,DB:()=>DB,S:()=>S,G,startGame,onJump,JumpDetector,goHome,setDB:d=>{DB=d;save();renderHome()}};
+window.JJ={VO,VC,drawHat,drawHero,SKINS,DB:()=>DB,S:()=>S,G,startGame,onJump,JumpDetector,goHome,setDB:d=>{DB=d;save();renderHome()}};
 }
 </script>
 </body>
