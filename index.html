@@ -205,6 +205,7 @@ a.btn{text-decoration:none;color:var(--ink)}
     <button class="btn big green" id="bStart">开始冒险</button>
     <button class="btn org" id="bResume" hidden>继续冒险</button>
     <button class="modechip" id="bMode">计数：摄像头自动</button>
+    <p id="vWarn" hidden style="margin:0;padding:4px 12px;border-radius:12px;background:#fff;border:3px solid var(--ink);font-size:14px;color:#d63a3a">配音包 voice2.js 还没上传，部分台词会没有声音</p>
     <div class="row"><button class="btn blue" id="bPets">图鉴</button><button class="btn pink" id="bRank">排行榜</button></div>
     <button class="btn org" id="bGear">装备 · 商店</button>
   </div>
@@ -286,7 +287,8 @@ a.btn{text-decoration:none;color:var(--ink)}
   <div class="acts"><button class="btn green" id="rGo" disabled>我准备好了，出发！</button></div>
 </div></section>
 
-<section id="pause" class="scr dim" aria-label="暂停"><div class="card"><h2>暂停一下</h2><p class="sub" id="pSub">进度都记着呢</p><p id="pDiag" style="margin:6px 0 0;font-size:12px;opacity:.55;line-height:1.4"></p>
+<button id="sndFix" hidden style="position:fixed;left:50%;bottom:22%;transform:translateX(-50%);z-index:80;pointer-events:auto;font:700 22px var(--disp);padding:14px 26px;border-radius:999px;background:#ffd23f;border:4px solid var(--ink);box-shadow:0 5px 0 var(--ink)">声音断了？点我恢复</button>
+<section id="pause" class="scr dim" aria-label="暂停"><div class="card"><h2>暂停一下</h2><p class="sub" id="pSub">进度都记着呢</p><p id="pDiag" style="margin:6px 0 0;font-size:12px;opacity:.55;line-height:1.4"></p><button class="btn white sm" id="pCopy" style="margin-top:6px">复制声音诊断</button>
   <div class="acts" style="flex-direction:column;align-items:stretch"><button class="btn green" id="pResume">继续跳！</button><button class="btn white" id="pHome">先回基地（保存进度）</button><button class="btn white sm" id="pEnd">今天就到这里，去结算</button></div>
 </div></section>
 
@@ -525,18 +527,24 @@ function liveStreak(p){return(p.lastDay===dayStr()||p.lastDay===yday())?p.streak
 
 /* ========== 声音 ========== */
 let AC=null,MG=null;
-const AUD={rs:0,rb:0,miss:0,lastT:-1,stall:0};
+const AUD={rs:0,rb:0,miss:0,lastT:-1,stall:0,velOk:0,velErr:0,need:false};
+const ALOG=(()=>{try{return JSON.parse(localStorage.getItem('jjxq-diag')||'[]')}catch(e){return[]}})();
+function alog(ev){ALOG.push([new Date().toTimeString().slice(0,8),S?S.count:-1,ev]);while(ALOG.length>80)ALOG.shift();try{localStorage.setItem('jjxq-diag',JSON.stringify(ALOG))}catch(e){}}
+const SIL=(()=>{const n=2205,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,22050,true);v.setUint32(28,44100,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);let t='';const u=new Uint8Array(b);for(let i=0;i<u.length;i++)t+=String.fromCharCode(u[i]);return btoa(t)})();const VEL={pool:[],i:0,unl:false,bad:0};
+function vEl(){if(!VEL.pool.length)for(let i=0;i<2;i++){const a=new Audio();a.preload='auto';a.setAttribute('playsinline','');VEL.pool.push(a)}return VEL.pool[VEL.i++%VEL.pool.length]}
+function vUnlock(){if(VEL.unl)return;vEl();VEL.unl=true;VEL.pool.forEach(a=>{try{a.src='data:audio/wav;base64,'+SIL;a.volume=0;const p=a.play();if(p)p.then(()=>{a.pause();a.volume=1}).catch(e=>{a.volume=1;if(e&&e.name==='AbortError')return;VEL.unl=false;alog('unlock:'+(e&&e.name))})}catch(e){}})}
+function sndFix(on){if(AUD.need===on)return;AUD.need=on;const b=$('#sndFix');if(b)b.hidden=!on}
 function mkAC(){try{AC=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});MG=AC.createGain();MG.gain.value=.55;MG.connect(AC.destination);NB=null;
- AC.onstatechange=()=>{if(AC&&AC.state!=='running'&&AC.state!=='closed'&&!document.hidden)setTimeout(()=>{if(AC&&AC.state!=='running')audio()},250)}}catch(e){AC=null}}
+ AC.onstatechange=()=>{if(AC)alog('ac:'+AC.state);if(AC&&AC.state!=='running'&&AC.state!=='closed'&&!document.hidden)setTimeout(()=>{if(AC&&AC.state!=='running')audio()},250)}}catch(e){AC=null}}
 function audio(){if(!AC)mkAC();if(AC&&AC.state!=='running'&&AC.state!=='closed'){AUD.rs++;AC.resume().catch(()=>{})}return AC}
-function rebuildAC(){AUD.rb++;AUD.stall=0;AUD.lastT=-1;const old=AC;AC=null;MG=null;try{old&&old.close()}catch(e){}mkAC();if(AC&&MU.on)MU.next=AC.currentTime+.06;
+function rebuildAC(){AUD.rb++;alog('rebuild');AUD.stall=0;AUD.lastT=-1;const old=AC;AC=null;MG=null;try{old&&old.close()}catch(e){}mkAC();if(AC&&MU.on)MU.next=AC.currentTime+.06;
  try{if(VO.src){VO.src.onended=null}}catch(e){}VO.src=null;if(VO.busy){VO.busy=false;VO.cur=null;setTimeout(vPump,60)}}
 setInterval(()=>{if(!AC||document.hidden)return;const ct=AC.currentTime;
- if(AC.state==='running'){if(ct===AUD.lastT){if(++AUD.stall>=2)rebuildAC()}else AUD.stall=0}
- else{audio();if(++AUD.stall>=4)rebuildAC()}AUD.lastT=AC?AC.currentTime:-1},1500);
-['pointerdown','touchstart','keydown'].forEach(ev=>addEventListener(ev,()=>{if(AC&&AC.state!=='running')audio()},{passive:true,capture:true}));
+ if(AC.state==='running'){if(ct===AUD.lastT){if(++AUD.stall===2){alog('stall');sndFix(true)}}else{if(AUD.stall>=2)alog('recovered');AUD.stall=0;sndFix(false)}}
+ else{audio();if(++AUD.stall===3){alog('stuck:'+AC.state);sndFix(true)}}AUD.lastT=AC?AC.currentTime:-1},1500);
+['pointerup','touchend','click','keydown'].forEach(ev=>addEventListener(ev,()=>{vUnlock();if(AUD.need){rebuildAC();audio();sndFix(false);if(S&&G.phase==='play'&&!G.paused)musicStart()}else if(AC&&AC.state!=='running')audio()},{passive:true,capture:true}));
 const WL={s:null};
-async function wakeOn(){try{if('wakeLock' in navigator&&!WL.s&&!document.hidden){WL.s=await navigator.wakeLock.request('screen');WL.s.addEventListener('release',()=>{WL.s=null})}}catch(e){}}
+async function wakeOn(){try{if('wakeLock' in navigator&&!WL.s&&!document.hidden){WL.s=await navigator.wakeLock.request('screen');WL.s.addEventListener('release',()=>{WL.s=null;alog('wl:off')})}}catch(e){}}
 function wakeOff(){try{if(WL.s)WL.s.release()}catch(e){}WL.s=null}
 const NF=n=>440*2**((n-69)/12);
 const MEL=[0,2,4,7,4,2,4,7,9,7,9,12,9,7,4,2,0,4,7,12,9,7,4,7,9,12,14,12,9,7,4,2];
@@ -610,15 +618,20 @@ function vo(key,o={}){const pri=o.pri||1,now=performance.now();VO.log.push([Math
  const it={key,pri,at:now,age:o.age||(pri>=2?4500:1800)};
  if(pri>=3){VO.q=[];vStop()}else if(VO.busy&&VO.cur&&VO.cur.pri<=1&&pri>=2)vStop();
  VO.q.push(it);VO.q.sort((a,b)=>b.pri-a.pri||a.at-b.at);if(VO.q.length>5)VO.q.length=5;vPump()}
-function vStop(){try{if(VO.src){VO.src.onended=null;VO.src.stop()}}catch(e){}VO.src=null;VO.busy=false;VO.cur=null}
+function vStop(){try{if(VO.el){VO.el.onended=null;VO.el.onerror=null;VO.el.pause()}}catch(e){}VO.el=null;try{if(VO.src){VO.src.onended=null;VO.src.stop()}}catch(e){}VO.src=null;VO.busy=false;VO.cur=null}
 function duck(on){if(MG&&AC)try{MG.gain.setTargetAtTime(on?.28:.55,AC.currentTime,.08)}catch(e){}}
 async function vPump(){if(VO.busy)return;const now=performance.now();let it;while((it=VO.q.shift())){if(it.pri<3&&now-it.at>it.age)continue;break}
  if(!it){duck(false);return}
  VO.busy=true;VO.cur=it;duck(true);const fin=()=>{if(VO.cur!==it)return;VO.busy=false;VO.cur=null;VO.src=null;setTimeout(vPump,380)};
- let b=null;try{b=await decodeKey(it.key)}catch(e){}
- if(VO.cur!==it)return;VO.played.push([Math.round(performance.now()),it.key,b?'clip':'tts']);if(VO.played.length>400)VO.played.shift();
+ const b64=window.VOICE&&window.VOICE[it.key];
+ if(b64&&VEL.bad<3){const a=vEl();VO.el=a;a.onended=fin;a.onerror=()=>{AUD.velErr++;fin()};a.onloadedmetadata=()=>{if(isFinite(a.duration))setTimeout(fin,a.duration*1000+600)};a.src='data:audio/mpeg;base64,'+b64;a.volume=1;
+  VO.played.push([Math.round(performance.now()),it.key,'el']);if(VO.played.length>400)VO.played.shift();setTimeout(fin,8000);
+  try{const p=a.play();if(p)p.then(()=>{AUD.velOk++;VEL.bad=0}).catch(e=>{if(e&&e.name==='AbortError')return;AUD.velErr++;VEL.bad++;alog('el:'+(e&&e.name));if(VO.cur===it){VO.el=null;vBuf(it,fin)}})}catch(e){VEL.bad++;vBuf(it,fin)}return}
+ vBuf(it,fin)}
+async function vBuf(it,fin){let b=null;try{b=await decodeKey(it.key)}catch(e){}
+ if(VO.cur!==it)return;VO.played.push([Math.round(performance.now()),it.key,b?'clip':'miss']);if(VO.played.length>400)VO.played.shift();
  if(b&&AC){const sN=AC.createBufferSource(),g=AC.createGain();sN.buffer=b;g.gain.value=1;sN.connect(g);g.connect(AC.destination);sN.onended=fin;VO.src=sN;sN.start();setTimeout(fin,b.duration*1000+500);return}
- AUD.miss++;setTimeout(fin,30)}
+ AUD.miss++;if(AUD.miss<=5)alog('miss:'+it.key);setTimeout(fin,30)}
 function praise(pri=1){let i;do{i=Math.random()*7|0}while(i===VO.lp);VO.lp=i;vo('pr_'+i,{pri,ck:'praise',cd:12000,age:6000})}
 
 /* ========== 画布与绘图 ========== */
@@ -1198,7 +1211,7 @@ async function stageClear(){
  await rest(tok);if(tok!==G.tok)return;
  setupStage(S.stage+1,true);show(null);$('#hud').hidden=false;G.phase='play';S.lastJump=performance.now();G.warp=1.1;G.flash=.5;sfx('whoosh');
  const T=MONS[G.mon.type];banner(`第 ${S.stage+1} 站：${planetName(S.stage)}`,`${T.n} 出现了！`,'blue',2000);vo(S.stage<10?'st_'+(S.stage+1):'st_x',{pri:3});vo('pl_'+planetOf(S.stage),{pri:2,age:12000});vo('come_'+G.mon.type,{pri:2,age:12000});vo('hi_'+G.mon.type,{pri:2,age:14000});sfx('horn');saveProg()}
-function setupStage(i,fresh){if(camStage()&&CV.ok)G.side=CV.cx>W/2?'l':'r';$('#hud').classList.toggle('side-l',G.side==='l');S.stage=i;if(fresh)S.stageLeft=stageSize(i);G.planet=planetOf(i);G.mon={type:monOf(i),max:stageSize(i),hp:S.stageLeft,shown:S.stageLeft,shake:0,flash:0,sq:0,hurt:0,dying:0,said:{},bub:null,st:null,taunt:0,tauntCd:0,gagCd:0,acc:true,mood:'cocky',mi:0,exit:Math.random()<.5?'fly':'pop'};G.ults=[];G.ultWait=null;G.chal=null;G.chalDone=false;G.act=null;G.hatGone=false;G.actClock=0;G.actGap=rnd(12,18);G.chalAt=Math.round(stageSize(i)*rnd(.25,.5));S.combo=0;S.stageBreak=false;G.chest=null;buildDots();hud()}
+function setupStage(i,fresh){if(camStage()&&CV.ok)G.side=CV.cx>W/2?'l':'r';$('#hud').classList.toggle('side-l',G.side==='l');S.stage=i;if(fresh)S.stageLeft=stageSize(i);G.planet=planetOf(i);G.mon={type:monOf(i),max:stageSize(i),hp:S.stageLeft,shown:S.stageLeft,shake:0,flash:0,sq:0,hurt:0,dying:0,said:{},bub:null,st:null,taunt:0,tauntCd:0,gagCd:0,acc:true,mood:'cocky',mi:0,exit:Math.random()<.5?'fly':'pop'};alog('stage '+(i+1)+' ac:'+(AC?AC.state:'-')+' el:'+AUD.velOk+'/'+AUD.velErr);G.ults=[];G.ultWait=null;G.chal=null;G.chalDone=false;G.act=null;G.hatGone=false;G.actClock=0;G.actGap=rnd(12,18);G.chalAt=Math.round(stageSize(i)*rnd(.25,.5));S.combo=0;S.stageBreak=false;G.chest=null;buildDots();hud()}
 
 /* ========== 孵蛋 ========== */
 function rollRar(){const r=Math.random();return r<.06?2:r<.32?1:0}
@@ -1228,7 +1241,7 @@ function rest(tok){return new Promise(res=>{G.phase='rest';show('rest');const to
 
 /* ========== 开始与结束 ========== */
 async function startGame(resume){
- audio();wakeOn();const st=SET();G.forceManual=false;G.tok++;const tok=G.tok;
+ audio();vUnlock();wakeOn();alog('start '+(camStage()?'cam':'manual')+(window.VOICE&&window.VOICE.act_hat?'':' noV2'));const st=SET();G.forceManual=false;G.tok++;const tok=G.tok;
  if(resume&&DB.prog&&DB.prog.pid===P().id){S=Object.assign(newSession(),DB.prog);}else{S=newSession();DB.prog=null}
  if(!st.sim){await warmup(tok);if(tok!==G.tok)return}
  if(MODE()==='camera'&&!st.sim){const ok=await calibrate(tok);if(tok!==G.tok||!ok)return}
@@ -1297,9 +1310,10 @@ function renderResult(r,done){const p=P(),s=S,prev=r.prev;const stars=done?1+(s.
 
 /* ========== 首页、图鉴、排行 ========== */
 function heroThumb(c,skin){const x=c.getContext('2d'),w=c.width,h=c.height;x.clearRect(0,0,w,h);drawHero(x,w/2,h*.94,h*.46,skin,0.5,0,1,0,Math.PI)}
-function renderHome(){const p=P();{const b=$('#bGear');if(b)b.textContent=`装备 · 商店（${p.coins|0} 金币）`}$('#pName').textContent=p.name;const lv=lvOf(p.life);$('#pLv').textContent=`Lv.${lv+1} ${LVN[lv]}`;$('#pLvBar').style.width=lvProg(p.life)*100+'%';heroThumb($('#pAv'),p.skin);
+function renderHome(){const p=P();setTimeout(()=>{const w=$('#vWarn');if(w)w.hidden=!!(window.VOICE&&window.VOICE.act_hat)},1500);{const b=$('#bGear');if(b)b.textContent=`装备 · 商店（${p.coins|0} 金币）`}$('#pName').textContent=p.name;const lv=lvOf(p.life);$('#pLv').textContent=`Lv.${lv+1} ${LVN[lv]}`;$('#pLvBar').style.width=lvProg(p.life)*100+'%';heroThumb($('#pAv'),p.skin);
  $('#hStreak').textContent=liveStreak(p);$('#bMode').textContent=MODE()==='camera'?'计数：摄像头自动（点击切换）':'计数：手动点屏幕（点击切换）';G.side='r';const pr=DB.prog;const ok=pr&&pr.pid===p.id;$('#bResume').hidden=!ok;if(ok)$('#bResume').textContent=`继续冒险（第 ${pr.stage+1} 站 · 已跳 ${pr.count} 下）`;G.planet=8}
-function diagText(){const v=window.VOICE||{};return`声音 ${AC?AC.state:'未启动'} · 恢复 ${AUD.rs} · 重建 ${AUD.rb} · 配音包2 ${v.act_hat?'已加载':v.u_bomb?'旧版':'未上传'} · 缺配音 ${AUD.miss} 句 · 常亮 ${WL.s?'开':'关'} · 识别 ${CV.ok?'正常':'无'}`}
+function diagFull(){return['跳跳星球 v8',navigator.userAgent.replace(/.*Android/,'Android').slice(0,80),diagText(),'HTML语音 '+AUD.velOk+'/'+AUD.velErr+' 采样 '+(AC?AC.sampleRate:'-'),...ALOG.map(r=>r.join(' '))].join('\n')}
+function diagText(){const v=window.VOICE||{};return`v8 · 声音 ${AC?AC.state:'未启动'} · 恢复 ${AUD.rs} · 重建 ${AUD.rb} · 配音包2 ${v.act_hat?'已加载':v.u_bomb?'旧版':'未上传'} · 缺配音 ${AUD.miss} 句 · 常亮 ${WL.s?'开':'关'} · 识别 ${CV.ok?'正常':'无'}`}
 function goHome(){G.tok++;G.forceManual=false;simStop();musicStop();wakeOff();camStop();G.phase='home';G.paused=false;G.mon=null;G.chest=null;S=null;$('#hud').hidden=true;$('#tapzone').hidden=true;renderHome();show('home')}
 let petTab='pet';
 function renderPets(){const p=P(),g=$('#petGrid');$$('#pets .tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===petTab));
@@ -1431,7 +1445,9 @@ $('#bPause').onclick=()=>{sfx('tap');pauseGame();vo('pause',{pri:3})};
 $('#pResume').onclick=()=>{G.paused=false;show(G.phase==='rest'?'rest':null);if(G.phase==='play'){S.combo=0;S.lastJump=performance.now()}musicStart();sfx('go')};
 $('#pHome').onclick=()=>{saveProg();goHome()};
 $('#pEnd').onclick=()=>{finishGame(false)};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.phase==='play'&&!G.paused)pauseGame();else if(!document.hidden){if(AC)audio();if(S)wakeOn()}});
+document.addEventListener('visibilitychange',()=>{alog(document.hidden?'hidden':'visible');if(document.hidden&&G.phase==='play'&&!G.paused)pauseGame();else if(!document.hidden){if(AC)audio();if(S)wakeOn()}});
+$('#pCopy').onclick=()=>{const t=diagFull();const ok=()=>toast('已复制，粘贴发给 Claude 就行');try{navigator.clipboard.writeText(t).then(ok).catch(()=>{prompt('长按全选复制：',t)})}catch(e){prompt('长按全选复制：',t)}};
+$('#sndFix').onclick=()=>{if(AUD.need){rebuildAC();audio();sndFix(false)}toast('声音回来啦')};
 $('#bStart').onclick=()=>{sfx('go');if(DB.prog&&DB.prog.pid===P().id)DB.prog=null;startGame(false)};
 $('#bMode').onclick=()=>{SET().mode=SET().mode==='camera'?'manual':'camera';save();sfx('tap');renderHome();toast(SET().mode==='camera'?'已切换为摄像头自动计数':'已切换为手动计数')};
 $('#bResume').onclick=()=>{sfx('go');startGame(true)};
@@ -1490,7 +1506,7 @@ function render(){
  if(G.restPrev){const c=G.restPrev.c;c.clearRect(0,0,144,144);drawMonster(c,{type:G.restPrev.type,shake:0,flash:0,sq:0,hurt:0,dying:0},72,136,62,G.t)}}
 
 renderHome();requestAnimationFrame(frame);
-window.JJ={ac:()=>AC,AUD,startAct,endAct,rebuildAC,faceRect,diagText,VO,VC,gag,fireUlt,spawnChest,grantGear,GEAR,gearOf,startChal,endChal,CV,CAM,drawHat,drawHero,SKINS,DB:()=>DB,S:()=>S,G,startGame,onJump,JumpDetector,goHome,setDB:d=>{DB=d;save();renderHome()}};
+window.JJ={ALOG,diagFull,sndFix,VEL,ac:()=>AC,AUD,startAct,endAct,rebuildAC,faceRect,diagText,VO,VC,gag,fireUlt,spawnChest,grantGear,GEAR,gearOf,startChal,endChal,CV,CAM,drawHat,drawHero,SKINS,DB:()=>DB,S:()=>S,G,startGame,onJump,JumpDetector,goHome,setDB:d=>{DB=d;save();renderHome()}};
 }
 </script>
 </body>
