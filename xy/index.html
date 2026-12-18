@@ -17,7 +17,7 @@
 @font-face{font-family:"Fredoka";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/fd-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 </style>
 <script>(function(){var Q=window.__laQ=[];window.stat=function(n,p){try{if(window.LA&&LA.track){p?LA.track(n,p):LA.track(n)}else Q.push([n,p])}catch(e){}};var t=document.createElement('script');t.charset='UTF-8';t.id='LA_COLLECT';t.async=true;t.src='https://sdk.51.la/js-sdk-pro.min.js';t.onload=function(){try{LA.init({"id": "3SAo2dEjxZ2ZmK6O", "ck": "3SAo2dEjxZ2ZmK6O"});var q=Q.splice(0);for(var i=0;i<q.length;i++)stat(q[i][0],q[i][1])}catch(e){}};document.head.appendChild(t);var f=(new URLSearchParams(location.search).get('from')||'').slice(0,20);stat('open'+(f?'_'+f:''))})()</script>
-<script src="voice.js?v=7" defer></script>
+<script src="voice.js?v=8" defer></script>
 <style>
 /* VOICE: 欢快、幼稚、像周六早上的动画片，每一下都“砰”的一声
    IDEA: 贴纸风卡通取经——跳一下绳，就朝妖怪发射一颗星星
@@ -207,6 +207,7 @@ a.btn{text-decoration:none;color:var(--ink)}
 .nan b{color:#d6402c;font-weight:400}.nan small{display:block;font-family:var(--body);font-size:12px;opacity:.7}
 .nanbar{display:block;height:10px;width:min(64vw,300px);margin:5px auto 3px;border-radius:9px;background:#f3e6c8;border:2px solid var(--ink);overflow:hidden}.nanbar i{display:block;height:100%;background:linear-gradient(90deg,#ffcf3f,#ff8a3d)}
 @media (max-height:560px) and (min-aspect-ratio:1/1){.nan{display:none}}
+.wnan{margin:-4px 0 10px;padding:10px 12px;border-radius:14px;background:#2a1d14;border:2px solid #c9a24a;color:#f6e7c4;text-align:center;line-height:1.35}.wnan:empty{display:none}.wnan b{display:block;font-family:var(--brush);font-size:26px;color:#ffd36a;font-weight:400;letter-spacing:.04em}.wnan span{display:block;font-size:15px;margin:2px 0 6px}.wnan i{display:inline-block;font-style:normal;font-size:13px;padding:2px 10px;margin:0 3px;border-radius:10px;background:#5a2a18;color:#ffe2b0}.wnan i.m{background:#1f4d3a;color:#c9ffd9}.nrow{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:6px 0 2px;font-family:var(--body);font-size:12px}.nrow em{font-style:normal;padding:2px 8px;border-radius:10px;border:2px solid #c9a24a;background:#2b1d15;color:#cbb58c;white-space:nowrap}.nrow em.done{background:#3a2c12;color:#f2c24e}.nrow em.cur{background:#d6402c;color:#fff;border-color:#ffd36a}.resNan{margin:0 0 8px;padding:8px 12px;border-radius:14px;background:#2a1d14;border:2px solid #c9a24a;color:#ffd36a;text-align:center;font-family:var(--brush);font-size:22px;line-height:1.3}.resNan small{display:block;font-family:var(--body);font-size:13px;color:#f6e7c4}.homeBtns .row .btn{white-space:nowrap}@media (max-width:400px){.homeBtns .row{gap:8px}.homeBtns .row .btn{font-size:19px;padding:6px 10px}}@media (max-width:380px){.homeBtns .row{gap:6px}.homeBtns .row .btn{font-size:18px;padding:6px 12px}.homeBtns .row .btn svg{display:none}}@media (max-height:760px) and (max-aspect-ratio:1/1){#home .logo{margin-top:4px}#home .logo span{font-size:40px}#home .logo em{font-size:52px}#home .tag{margin-top:6px}.nan{font-size:18px;padding:5px 12px 6px}.homeBtns{gap:10px;margin-top:10px}.homeBtns .btn.big{min-height:66px;font-size:38px}.homeBtns .row .btn{min-height:52px}}
 </style>
 <section id="home" class="scr on" aria-label="首页">
   <div class="homeTop">
@@ -240,7 +241,7 @@ a.btn{text-decoration:none;color:var(--ink)}
 .tips{margin:10px 0 0;padding:10px 14px;background:#fff3c4;border:3px solid var(--ink);border-radius:16px;font-size:15px}
 .tips li{margin:2px 0}
 </style>
-<section id="warm" class="scr dim" aria-label="热身"><div class="card hasRib"><div class="ribbon">出发前</div><h2>先热身一下！</h2><p class="sub">身体热起来，跳得更轻松</p>
+<section id="warm" class="scr dim" aria-label="热身"><div class="card hasRib"><div class="ribbon">出发前</div><div id="wNan" class="wnan"></div><h2>先热身一下！</h2><p class="sub">身体热起来，跳得更轻松</p>
   <div class="warm">
     <div class="wm"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="18" r="10" fill="#5cbcff" stroke="#1b1f3b" stroke-width="4"/><path d="M36 28v20M24 36h24M36 48l-8 12M36 48l8 12" stroke="#1b1f3b" stroke-width="5" stroke-linecap="round" fill="none"/></svg>原地小跳<br>20 下</div>
     <div class="wm"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="20" fill="#ffd23f" stroke="#1b1f3b" stroke-width="4"/><path d="M36 16a20 20 0 0 1 20 20" stroke="#ff6b6b" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M56 36l-6-4M56 36l4-6" stroke="#1b1f3b" stroke-width="4" stroke-linecap="round"/></svg>转转手腕<br>和脚踝</div>
@@ -868,13 +869,21 @@ function drawParts(){for(const p of G.parts){const a=clamp(p.life/p.max*1.6,0,1)
 
 /* ========== 会话状态 ========== */
 let S=null;
-const planetOf=i=>S&&i===S.stages-1?9:i%9;
-const monOf=i=>S&&i===S.stages-1?9:i%9;
+const NAN81=[{"n":"金蝉遭贬","b":7,"t":"师父被贬到人间，白骨精已经盯上他啦！"},{"n":"出胎几杀","b":0,"t":"小唐僧刚出生，就有小妖来捣乱，快保护他！"},{"n":"满月抛江","b":2,"t":"小唐僧顺着江水漂走啦，别让金鱼精抢走他！"},{"n":"寻亲报冤","b":6,"t":"唐僧去找妈妈，蜈蚣精在路上挡道！"},{"n":"出城逢虎","b":4,"t":"刚出长安城，犀牛精就横冲直撞地过来啦！"},{"n":"落坑折从","b":3,"t":"师父掉进大坑，黑熊精在坑边睡大觉！"},{"n":"双叉岭上","b":1,"t":"山里刮起怪风，是黄风怪在捣乱！"},{"n":"两界山头","b":0,"t":"师父救出了压在山下五百年的孙悟空，大圣回来啦！"},{"n":"陡涧换马","b":2,"t":"小白龙变成白龙马，河里的妖怪也来凑热闹！"},{"n":"夜被火烧","b":3,"t":"观音院半夜着了大火，黑熊精趁乱来偷宝贝！"},{"n":"失却袈裟","b":3,"t":"黑熊精偷走了师父的袈裟，快去抢回来！"},{"n":"收降八戒","b":4,"t":"高老庄有个大力气的妖怪，打赢它，八戒就当你师弟！"},{"n":"黄风怪阻","b":1,"t":"黄风怪一口风，把师父刮走啦！"},{"n":"请求灵吉","b":1,"t":"请灵吉菩萨帮忙，定住黄风怪！"},{"n":"流沙难渡","b":2,"t":"流沙河又宽又深，水里还有妖怪！"},{"n":"收得沙僧","b":2,"t":"沙和尚加入队伍啦，一起把河里的妖怪赶走！"},{"n":"四圣显化","b":5,"t":"有人变成漂亮姐姐来考验师徒，可别上当！"},{"n":"五庄观中","b":6,"t":"五庄观里有会结人参果的宝树，蜈蚣精也想偷！"},{"n":"难活人参","b":6,"t":"人参果树倒啦，先打跑捣乱的妖怪，再把树救活！"},{"n":"贬退心猿","b":7,"t":"白骨精三次变身骗师父，火眼金睛看穿她！"},{"n":"黑松林失散","b":3,"t":"师父在黑松林里走丢啦，林子里有黑熊精！"},{"n":"宝象国捎书","b":6,"t":"帮公主送信回家，路上有妖怪偷看信！"},{"n":"金銮殿变虎","b":4,"t":"师父被妖怪变成了老虎，快打败妖怪救他！"},{"n":"平顶山逢魔","b":0,"t":"金角大王派小钻风来巡山，先抓住他！"},{"n":"莲花洞高悬","b":1,"t":"师父被吊在洞里，洞口刮着妖风！"},{"n":"乌鸡国救主","b":2,"t":"国王被推进井里啦，井里还有水怪！"},{"n":"被魔化身","b":7,"t":"妖怪变成国王的样子，揭穿它！"},{"n":"号山逢怪","b":8,"t":"号山上住着一个会喷火的小妖王，红孩儿！"},{"n":"风摄圣僧","b":8,"t":"红孩儿一阵怪风，把师父抓走啦！"},{"n":"心猿遭害","b":8,"t":"三昧真火好厉害，大圣小心！"},{"n":"请圣降妖","b":8,"t":"请观音菩萨来帮忙，收服红孩儿！"},{"n":"黑河沉没","b":2,"t":"黑水河里的妖怪把船弄翻啦！"},{"n":"搬运车迟","b":6,"t":"车迟国的妖道欺负和尚，快去帮忙！"},{"n":"大赌输赢","b":4,"t":"和妖怪比本领，看谁更厉害！"},{"n":"祛道兴僧","b":1,"t":"赢了比赛，救出车迟国的和尚们！"},{"n":"路逢大水","b":2,"t":"通天河又宽又长，河里住着灵感大王！"},{"n":"身落天河","b":2,"t":"冰面裂开，师父掉进通天河啦！"},{"n":"鱼篮现身","b":2,"t":"观音菩萨提着鱼篮来收金鱼精，快帮忙！"},{"n":"金兜山遇怪","b":4,"t":"一头大怪兽拿着金刚圈挡路！"},{"n":"普天神难伏","b":9,"t":"天上的神仙都打不过的魔王，靠你啦！"},{"n":"问佛根源","b":3,"t":"去问佛祖这魔王从哪来，路上先打跑黑熊精！"},{"n":"吃水遭毒","b":6,"t":"喝了怪河水肚子好疼，毒虫蜈蚣精来啦！"},{"n":"西梁国留婚","b":5,"t":"女儿国想留下师父，蜘蛛精也来凑热闹！"},{"n":"琵琶洞受苦","b":6,"t":"洞里的毒虫好厉害，小心被扎！"},{"n":"再贬心猿","b":0,"t":"大圣被冤枉赶走了，小钻风趁机来捣乱！"},{"n":"难辨猕猴","b":7,"t":"出现了两个一模一样的孙悟空，是谁变的？"},{"n":"路阻火焰山","b":9,"t":"八百里火焰山，热得冒烟！"},{"n":"求取芭蕉扇","b":9,"t":"只有芭蕉扇能扇灭大火，牛魔王不肯借！"},{"n":"收缚魔王","b":9,"t":"牛魔王来抢芭蕉扇，打败他！"},{"n":"赛城扫塔","b":2,"t":"宝塔上的宝贝被水怪偷走啦！"},{"n":"取宝救僧","b":1,"t":"把宝贝找回来，救出被冤枉的和尚！"},{"n":"棘林吟咏","b":3,"t":"荆棘林里住着会写诗的树精，还有一只大黑熊！"},{"n":"小雷音遇难","b":6,"t":"这个雷音寺是假的，是妖怪变的！"},{"n":"诸天神遭困","b":1,"t":"神仙们被妖怪关起来啦，快救他们！"},{"n":"稀柿衕秽阻","b":4,"t":"烂柿子堆成山，臭得不得了，还有妖怪拦路！"},{"n":"朱紫国行医","b":8,"t":"国王生病了，大圣来当医生！"},{"n":"拯救疲癃","b":8,"t":"帮国王打起精神，打跑放火的妖怪！"},{"n":"降妖取后","b":3,"t":"妖怪抢走了王后，快去救回来！"},{"n":"七情迷没","b":5,"t":"盘丝洞的蜘蛛精用丝网缠住了师父！"},{"n":"多目遭伤","b":6,"t":"黄花观的蜈蚣精有一千只眼睛！"},{"n":"路阻狮驼","b":0,"t":"狮驼岭上妖怪成千上万，巡山的小钻风来啦！"},{"n":"怪分三色","b":9,"t":"三个大魔王一起来啦，最凶的那个归你！"},{"n":"城里遇灾","b":4,"t":"狮驼城里全是妖怪，小心前进！"},{"n":"请佛收魔","b":1,"t":"请如来佛祖来帮忙，收服魔王！"},{"n":"比丘救子","b":7,"t":"救出比丘国的一千个小朋友！"},{"n":"辨认真邪","b":3,"t":"国丈是妖怪变的，揭穿他！"},{"n":"松林救怪","b":5,"t":"树上绑着的女子，其实是妖怪！"},{"n":"僧房卧病","b":0,"t":"师父生病了，大圣守着他，赶走来捣乱的小妖！"},{"n":"无底洞遭困","b":5,"t":"妖怪把师父抓进了无底洞！"},{"n":"灭法国难行","b":1,"t":"这里不让和尚通过，大圣有妙计！"},{"n":"隐雾山遇魔","b":3,"t":"大雾里藏着一个妖怪！"},{"n":"凤仙郡求雨","b":2,"t":"三年没下雨啦，去龙宫借场雨！"},{"n":"失落兵器","b":8,"t":"金箍棒被偷走啦，快找回来！"},{"n":"会庆钉钯","b":4,"t":"妖怪要开钉钯宴，我们去捣乱！"},{"n":"竹节山遭难","b":9,"t":"山里的大魔王带着妖兵来啦！"},{"n":"玄英洞受苦","b":4,"t":"三个犀牛精冒充佛祖骗人！"},{"n":"赶捉犀牛","b":4,"t":"一路追到大海边，抓住犀牛精！"},{"n":"天竺招婚","b":7,"t":"假公主要抛绣球，原来是妖怪变的！"},{"n":"铜台府监禁","b":0,"t":"师徒被冤枉关起来啦，快想办法！"},{"n":"凌云渡脱胎","b":1,"t":"坐上无底船，渡过凌云渡！"},{"n":"通天河湿经","b":2,"t":"最后一难，真经掉进河里啦，快捞起来！"}];
+const MODN={"chest": "宝箱日", "wood": "木头人日", "combo": "连击日", "pet": "灵宠日", "duel": "比武日"};
+const MODK=Object.keys(MODN);
+const modOf=n=>MODK[(n*2+Math.floor(n/5))%5];
+function nanRng(n){let a=(n*2654435761)>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+/* 当天 10 站：最后一站是这一难的大魔王；前面的站按日期打乱，大魔王不提前出场，也不连着遇到同一个妖怪 */
+function makePlan(n,k){const r=nanRng(n),boss=NAN81[(n-1)%81].b,out=[];let pool=[];for(let i=0;i<k-1;i++){if(!pool.length){pool=[...Array(10).keys()].filter(x=>x!==boss);for(let j=pool.length-1;j>0;j--){const q=Math.floor(r()*(j+1));[pool[j],pool[q]]=[pool[q],pool[j]]}}
+ let x=pool.shift();if(out.length&&x===out[out.length-1]&&pool.length){pool.push(x);x=pool.shift()}out.push(x)}out.push(boss);return out}
+const monOf=i=>S&&S.plan&&S.plan[i]!=null?S.plan[i]:(S&&i===S.stages-1?9:i%9);
+const planetOf=i=>monOf(i);
 const planetName=i=>PLANETS[planetOf(i)].n+(i>=9&&S&&i!==S.stages-1?'（二）':'');
 const stageSize=i=>i<S.stages-1?S.per:S.target-S.per*(S.stages-1);
 const comboGap=()=>1600/TS();
 function newSession(){const st=SET(),p=P(),target=Math.max(50,+st.target||2000),per=clamp(+st.per||200,20,target),last=p.sessions[p.sessions.length-1];
- return{pid:p.id,target,per,stages:Math.ceil(target/per),stage:0,count:0,stageLeft:per,combo:0,maxCombo:0,lastJump:0,coins:0,active:0,pets:[],chests:0,dbl:0,sprint:false,prevBest:last?last.mc:0,beat:false,stageBreak:false,perfect:false,half:false,energy:0,seg:0,gags:[]}}
+ const _n=xyNan(p),_k=Math.ceil(target/per);return{nan:_n,mod:modOf(_n),plan:makePlan(_n,_k),pid:p.id,target,per,stages:_k,stage:0,count:0,stageLeft:per,combo:0,maxCombo:0,lastJump:0,coins:0,active:0,pets:[],chests:0,dbl:0,sprint:false,prevBest:last?last.mc:0,beat:false,stageBreak:false,perfect:false,half:false,energy:0,seg:0,gags:[]}}
 function saveProg(){if(!S)return;DB.prog=Object.assign({},S,{combo:0,photo:null,result:null});save()}
 
 /* ========== HUD ========== */
@@ -889,7 +898,7 @@ function hud(pop){if(!S)return;{const en=S.energy||0,sg=S.seg||0;$('#hEnergy').s
  if(pop){const el=$('#hCount');el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}}
 let bT=0,tT=0;
 let bLast={t:0,p:0};
-function bPri(big){if(/打败|站：|继续取经|变身照|举起双手|挑战成功|差一点点|金宝箱大奖|冲刺模式|超越上次/.test(big))return 3;if(/妖怪下战书|一半啦|金色宝箱|银宝箱打开/.test(big))return 2;return 1}
+function bPri(big){if(/打败|站：|今日大魔王|继续取经|变身照|举起双手|挑战成功|差一点点|金宝箱大奖|冲刺模式|超越上次/.test(big))return 3;if(/妖怪下战书|一半啦|金色宝箱|银宝箱打开/.test(big))return 2;return 1}
 function bGate(big){const p=bPri(big),now=performance.now();if(camStage()&&p<2)return false;if(now-bLast.t<2200&&p<bLast.p)return false;if(p===1&&now-bLast.t<1500)return false;bLast={t:now,p};return true}
 function banner(big,small='',cls='',ms=1600){if(!bGate(big))return;const b=$('#banner');b.className='';void b.offsetWidth;b.className='on '+cls;b.querySelector('b').textContent=big;b.querySelector('span').textContent=small;b.style.animationDuration=ms/Math.min(TS(),4)+'ms';clearTimeout(bT);bT=setTimeout(()=>b.className='',ms/Math.min(TS(),4))}
 function toast(t){const e=$('#toast');e.className='';void e.offsetWidth;e.textContent=t;e.className='on';clearTimeout(tT);tT=setTimeout(()=>e.className='',2000)}
@@ -904,7 +913,7 @@ function jump(){
  const now=performance.now();
  if(S.combo>0&&now-S.lastJump<=comboGap())S.combo++;else S.combo=1;
  S.lastJump=now;S.count++;S.stageLeft--;if(camStage()&&CV.ok&&!G.swayTip&&S.count>=15&&(P().swayTipN||0)<3){G.swayTip=1;P().swayTipN=(P().swayTipN||0)+1;save();setTimeout(()=>{banner('左右摆身体','能放法宝技！','green',2200);vo('sway_tip',{pri:2,age:6000})},600)}if(S.combo>S.maxCombo)S.maxCombo=S.combo;
- const tier=tierOf(S.combo),mult=MULT[tier]*(S.dbl>0?2:1);if(S.dbl>0){S.dbl--;if(!S.dbl)vo('dbl_end',{pri:1})}S.coins+=mult;
+ const tier=tierOf(S.combo),mult=MULT[tier]*(S.dbl>0?2:1);if(S.dbl>0){S.dbl--;if(!S.dbl)vo('dbl_end',{pri:1})}S.coins+=mult*(S.mod==='combo'&&S.combo>=20?2:1);
  S.energy=Math.min(100,(S.energy||0)+.32+.07*tier);
  const crit=S.count>5&&S.stageLeft>12&&!G.chest&&Math.random()<.04;if(crit){S.coins+=mult*4}
  heroJump();shoot(tier,mult,crit);sfx('jump',S.combo);capeFx();jRec();chalJump();actJump();
@@ -920,7 +929,7 @@ function jump(){
  if(left===100&&S.target>=200)vo('last100',{pri:3});
  const cdn=Math.min(left,S.stageLeft);if(cdn<=10&&cdn>0){sfx('cd',cdn);if(cdn<=5||left<=10)bigNum(cdn)}
  if(S.count%10===0&&cdn>10&&!hpSaid)sfx('ten');
- if(G.chest){if(G.chest.land&&!G.chest.opened){G.chest.got++;G.chest.shake=1;sfx('knock',G.chest.got);if(G.chest.got>=G.chest.need)openChest()}}else if(S.stageLeft>10&&!G.act&&Math.random()<1/110)spawnChest();
+ if(G.chest){if(G.chest.land&&!G.chest.opened){G.chest.got++;G.chest.shake=1;sfx('knock',G.chest.got);if(G.chest.got>=G.chest.need)openChest()}}else if(S.stageLeft>10&&!G.act&&Math.random()<(S.mod==='chest'?1/50:1/110))spawnChest();
  ultCheck();chalMaybe();
  hud(true);const cb=$('#hComboBox');if(S.combo%10===0){cb.classList.remove('hot');void cb.offsetWidth;cb.classList.add('hot')}
  if(S.count%20===0)saveProg();
@@ -1063,10 +1072,11 @@ function updChal(rdt){const c=G.chal;if(!c)return;const m=G.mon;
  if(c.T-c.t<=3&&!c.said.l){c.said.l=1;vo('ch_last',{pri:2})}
  if(c.t>=c.T)endChal(c.k==='race'?c.got>=c.mon:false)}
 function endChal(win){const c=G.chal,m=G.mon;if(!c||c.res)return;c.res=win?'win':'lose';c.rt=0;const L=lay();
- if(win){S.chalWin=(S.chalWin||0)+1;S.coins+=20;ftext('+20',L.mx,L.gy-L.s*1.6,'#ffd23f',L.s*.6);S.energy=Math.min(100,(S.energy||0)+10);banner('挑战成功！','奖励银宝箱 + 20 金币','green',2000);if(monLine('lose',0,{pri:3})===null){vo('ch_ok',{pri:3});vo('ch_lose_m',{pri:2,age:6000})}sfx('ms');confetti(50);
+ if(win){S.chalWin=(S.chalWin||0)+1;const cw=S.mod==='duel'?40:20;S.coins+=cw;ftext('+'+cw,L.mx,L.gy-L.s*1.6,'#ffd23f',L.s*.6);S.energy=Math.min(100,(S.energy||0)+10);banner('挑战成功！',`奖励银宝箱 + ${cw} 金币`,'green',2000);if(monLine('lose',0,{pri:3})===null){vo('ch_ok',{pri:3});vo('ch_lose_m',{pri:2,age:6000})}sfx('ms');confetti(50);
   if(m&&!m.dying){m.st=null;m.bub={txt:'不可能！你居然赢了？',until:G.t+2.2};gag(true)}
   setTimeout(()=>{if(S&&G.phase==='play'&&!G.chest&&S.stageLeft>8)spawnChest(1)},1200)}
- else{banner('差一点点！','下次一定行','blue',1800);vo('ch_fail',{pri:3});vo('ch_win_m',{pri:2,age:6000});if(m&&!m.dying){m.bub={txt:'嘿嘿，这次我赢啦！',until:G.t+2.2};m.taunt=1.5}}
+ else{banner('差一点点！','下次一定行','blue',1800);const sp=monLine('win',0,{pri:3});if(sp===null){vo('ch_fail',{pri:3});vo('ch_win_m',{pri:2,age:6000})}if(m&&!m.dying){if(!sp)m.bub={txt:'嘿嘿，这次我赢啦！',until:G.t+2.2};m.taunt=1.5}}
+ if(S.mod==='duel'&&!G.chal2&&m&&!m.dying){G.chal2=1;G.chalDone=false;G.chalAt=(m.max-S.stageLeft)+45}
  hud()}
 function drawChal(){const c=G.chal;if(!c||G.phase!=='play')return;const L=lay();let cx,cy,w;
  if(L.cam){w=Math.min(W*(L.port?.56:.34),L.s*4.6);const pe=$('#hud .panel'),hb=pe?pe.getBoundingClientRect().bottom:H*.3,hh=w/5.4*1.25,sd=G.side==='l'?14+w/2:W-14-w/2,op=G.side==='l'?W-14-w/2:14+w/2;
@@ -1117,7 +1127,7 @@ function shieldPos(){const L=lay();return{x:L.mx+actDir()*L.s*.95,y:L.gy-L.s*.68
 function minionPos(){const L=lay();return{x:L.mx+actDir()*L.s*1.45,y:L.gy}}
 function actTarget(){const a=G.act;if(!a||a.done)return null;if(a.k==='shield')return shieldPos();if(a.k==='minion'&&a.mini&&a.t>.4){const p=minionPos();return{x:p.x,y:p.y-lay().s*.3}}return null}
 function startAct(k){const m=G.mon,cam=camStage()&&CV.ok;let bag=S.actBag;if(!bag||!bag.length)bag=S.actBag=shuffle(ACTS.slice());
- k=k||bag.shift();if(k==='raise'&&!cam)k=bag.shift()||'dance';if(!k)return;const d=ACTDEF[k];
+ k=k||(S.mod==='wood'&&Math.random()<.45?'wood':bag.shift());if(k==='raise'&&!cam)k=bag.shift()||'dance';if(!k)return;const d=ACTDEF[k];
  const a={k,t:0,got:0,need:d.need,done:false};G.act=a;G.actClock=0;G.actGap=rnd(18,28);S.actTry=(S.actTry||0)+1;
  m.bub={txt:d.bub,until:G.t+2.2};m.taunt=0;{const p=P(),sn=p.actSeen=p.actSeen||{};sn[k]=(sn[k]||0)+1;save();if(k==='wood')woodStart(a,m,sn[k]<=2);else{if(d.vm)vo(d.vm,{pri:2,age:4000});if(d.vn&&sn[k]<=2)vo(d.vn,{pri:2,age:7000})}}sfx('tease');
  if(k==='coin'){a.stolen=Math.min(10,S.coins|0);S.coins-=a.stolen;hud()}
@@ -1218,11 +1228,11 @@ async function stageClear(){
  if(S.stage>=S.stages-1){S.photo=await photoTime(tok);if(tok!==G.tok)return;finishGame(true);return}
  await rest(tok);if(tok!==G.tok)return;
  setupStage(S.stage+1,true);show(null);$('#hud').hidden=false;G.phase='play';S.lastJump=performance.now();G.warp=1.1;G.flash=.5;sfx('whoosh');
- const T=MONS[G.mon.type];banner(`第 ${S.stage+1} 站：${planetName(S.stage)}`,`${T.n} 出现了！`,'blue',2000);vo('come_'+G.mon.type,{pri:3});if(Math.random()<.5||monLine('hi2',0,{pri:2,age:14000})===null)vo('hi_'+G.mon.type,{pri:2,age:14000});sfx('horn');saveProg()}
-function setupStage(i,fresh){if(camStage()&&CV.ok)G.side=CV.cx>W/2?'l':'r';$('#hud').classList.toggle('side-l',G.side==='l');S.stage=i;if(fresh)S.stageLeft=stageSize(i);G.planet=planetOf(i);G.mon={type:monOf(i),max:stageSize(i),hp:S.stageLeft,shown:S.stageLeft,shake:0,flash:0,sq:0,hurt:0,dying:0,said:{},bub:null,st:null,taunt:0,tauntCd:0,gagCd:0,acc:true,mood:'cocky',mi:0,exit:Math.random()<.5?'fly':'pop'};alog('stage '+(i+1)+' ac:'+(AC?AC.state:'-')+' el:'+AUD.velOk+'/'+AUD.velErr);G.ults=[];G.ultWait=null;G.chal=null;G.chalDone=false;G.act=null;G.hatGone=false;G.actClock=0;G.actGap=rnd(12,18);G.chalAt=Math.round(stageSize(i)*rnd(.25,.5));S.combo=0;S.stageBreak=false;G.chest=null;buildDots();hud()}
+ const T=MONS[G.mon.type];if(S.plan&&S.stage===S.stages-1&&S.stages>1){banner('今日大魔王！',`${S.nan?NAN81[S.nan-1].n+' · ':''}${T.n}出现了！`,'sprint',2400);vo('boss_in',{pri:3});vo('come_'+G.mon.type,{pri:2,age:12000})}else{banner(`第 ${S.stage+1} 站：${planetName(S.stage)}`,`${T.n} 出现了！`,'blue',2000);vo('come_'+G.mon.type,{pri:3})}if(Math.random()<.5||monLine('hi2',0,{pri:2,age:14000})===null)vo('hi_'+G.mon.type,{pri:2,age:14000});sfx('horn');saveProg()}
+function setupStage(i,fresh){if(camStage()&&CV.ok)G.side=CV.cx>W/2?'l':'r';$('#hud').classList.toggle('side-l',G.side==='l');S.stage=i;if(fresh)S.stageLeft=stageSize(i);G.planet=planetOf(i);G.mon={type:monOf(i),max:stageSize(i),hp:S.stageLeft,shown:S.stageLeft,shake:0,flash:0,sq:0,hurt:0,dying:0,said:{},bub:null,st:null,taunt:0,tauntCd:0,gagCd:0,acc:true,mood:'cocky',mi:0,exit:Math.random()<.5?'fly':'pop'};alog('stage '+(i+1)+' ac:'+(AC?AC.state:'-')+' el:'+AUD.velOk+'/'+AUD.velErr);G.ults=[];G.ultWait=null;G.chal=null;G.chalDone=false;G.chal2=0;G.act=null;G.hatGone=false;G.actClock=0;G.actGap=rnd(12,18);G.chalAt=Math.round(stageSize(i)*rnd(.25,.5));S.combo=0;S.stageBreak=false;G.chest=null;buildDots();hud()}
 
 /* ========== 孵蛋 ========== */
-function rollRar(){const r=Math.random();return r<.06?2:r<.32?1:0}
+function rollRar(){const r=Math.random(),b=S&&S.mod==='pet';return r<(b?.15:.06)?2:r<(b?.55:.32)?1:0}
 function makePet(rar){const seed=(Math.random()*2147483647)|0,p={seed,rar,d:dayStr()};p.sp=petSp(p);p.name=petNm(p);return p}
 function hatch(tok){return new Promise(res=>{G.phase='hatch';$('#hud').hidden=true;G.egg={cr:0,wob:0,rar:rollRar(),pet:null,rv:0};G.hatchRes=res;show('hatch');
  $('#hTitle').textContent='妖怪掉下了一颗灵蛋！';$('#hSub').hidden=false;$('#hSub').textContent=MODE()==='manual'||SET().sim?'点 3 下把蛋敲开！':'原地跳 3 下把蛋震开！（也可以点它）';$('#hInfo').hidden=true;
@@ -1259,7 +1269,9 @@ async function startGame(resume){
  const T=MONS[G.mon.type];banner(resume?'继续取经！':`第 ${S.stage+1} 站：${planetName(S.stage)}`,`${T.n} 出现了！`,'blue',2000);
  if(resume)vo('back',{pri:3});else vo('start_'+G.mon.type,{pri:3});if(Math.random()<.5||monLine('hi2',0,{pri:2,age:14000})===null)vo('hi_'+G.mon.type,{pri:2,age:14000});sfx('horn');saveProg();
  if(st.sim)simStart()}
-function warmup(tok){return new Promise(res=>{G.phase='warm';show('warm');let n=15;const el=$('#wCount');el.textContent=n;vo('warm',{pri:2});
+function nanVoice(n,cb){if(window.VOICE&&window.VOICE['nan_'+n])return cb();let done=0;const f=()=>{if(!done){done=1;cb()}};const sc=document.createElement('script');sc.src='vn/nan_'+n+'.js?v=1';sc.onload=f;sc.onerror=f;document.head.appendChild(sc);setTimeout(f,2500)}
+function nanCard(){const n=S&&S.nan,el=$('#wNan');if(!el)return;if(!n){el.innerHTML='';return}const d=NAN81[n-1];el.innerHTML=`<b>第 ${n} 难 · ${d.n}</b><span>${d.t}</span><i>今日大魔王：${MONS[d.b].n}</i><i class="m">${MODN[S.mod]||''}</i>`}
+function warmup(tok){return new Promise(res=>{G.phase='warm';show('warm');nanCard();let n=15;const el=$('#wCount');el.textContent=n;if(S&&S.nan){const nn=S.nan,go=()=>{if(G.phase!=='warm'||!S||S.nan!==nn)return;vo('nan_'+nn,{pri:3});if(S.mod)vo('mod_'+S.mod,{pri:2,age:16000});vo('warm',{pri:2,age:20000})};nanVoice(nn,go)}else vo('warm',{pri:2});
  const iv=setInterval(()=>{if(tok!==G.tok){clearInterval(iv);return}n--;el.textContent=n;if(n<=0){clearInterval(iv);res()}},1000);$('#wSkip').onclick=()=>{clearInterval(iv);sfx('tap');res()}})}
 function finalize(done){
  const p=P(),s=S,prev=p.sessions[p.sessions.length-1]||null,before={life:p.life,lv:lvOf(p.life),skins:SKINS.map((_,i)=>skinOpen(i,p)),npc:NPCS.filter(n=>p.life>=n.life).length};
@@ -1366,7 +1378,7 @@ async function xyPoster(usePhoto){const img=$('#posterImg');if(!img||!S)return;c
  c.textAlign='left';c.fillStyle=INK;c.font=`400 50px ${FD}`;c.fillText('长按识别二维码',400,qy+55);c.font=`400 38px ${FD}`;c.fillStyle='#d6402c';c.fillText('一起跳绳打妖怪',400,qy+125);c.fillStyle=INK;c.font=`400 30px ${FD}`;c.fillText(`跳跳取经记 · ${dayStr()}`,400,qy+190);
  img.src=pc.toDataURL('image/jpeg',.9)}
 function finishGame(done){try{const c=S?S.count:0,b=c>=2000?'2000':c>=1000?'1000+':c>=500?'500+':c>=100?'100+':'<100';stat(done?'finish_done':'finish_part');stat('jumps_'+b)}catch(e){}G.tok++;simStop();musicStop();wakeOff();G.phase='result';G.paused=false;$('#hud').hidden=true;$('#tapzone').hidden=true;camStop();
- const r=finalize(done);S.result=r;renderResult(r,done);show('result');if(done){confetti(160);sfx('defeat');vo(xyNan(P())===81?'nan_done':'fin_done',{pri:3})}else vo('fin_part',{pri:3});if(r.lvUp)vo('lv_'+r.lv,{pri:2,age:15000});if(r.nb.length)vo('badge',{pri:2,age:18000})}
+ const r=finalize(done);S.result=r;renderResult(r,done);if(done&&S.nan){const n=S.nan,nx=NAN81[n%81],b=$('#resBody');if(b)b.insertAdjacentHTML('afterbegin',`<p class="resNan">「${NAN81[n-1].n}」✓<small>明天：第 ${n%81+1} 难 · ${nx.n}（大魔王${MONS[nx.b].n} · ${MODN[modOf(n%81+1)]}）</small></p>`)}show('result');if(done){confetti(160);sfx('defeat');vo(S.nan===81?'nan_done':'fin_done',{pri:3});if(S.nan&&S.nan<81)vo('nan_pass',{pri:2,age:15000})}else vo('fin_part',{pri:3});if(r.lvUp)vo('lv_'+r.lv,{pri:2,age:15000});if(r.nb.length)vo('badge',{pri:2,age:18000})}
 
 /* ========== 结算页 ========== */
 const STAR=`<svg viewBox="0 0 68 68" aria-hidden="true"><path d="M34 4l9 19 21 3-15 15 4 21-19-10-19 10 4-21L4 26l21-3z" fill="#ffd23f" stroke="#1b1f3b" stroke-width="5" stroke-linejoin="round"/><path d="M22 24l6-1" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>`;
@@ -1400,7 +1412,9 @@ function renderResult(r,done){const p=P(),s=S,prev=r.prev;const stars=done?1+(s.
 /* ========== 首页、图鉴、排行 ========== */
 function heroThumb(c,skin){const x=c.getContext('2d'),w=c.width,h=c.height;x.clearRect(0,0,w,h);drawHero(x,w/2,h*1.2,h*.5,skin,0.5,0,1,0,Math.PI)}
 function xyNan(p){const nd=p.lastDay===dayStr()?p.days:p.days+1;return((Math.max(1,nd)-1)%81)+1}
-function renderHome(){const p=P();{const n=xyNan(p),dn=p.lastDay===dayStr(),el=$('#hNan');if(el){el.innerHTML=`取经路 · <b>第 ${n} 难</b>${dn?' · 今天已通过':''}<span class="nanbar"><i style="width:${(n-(dn?0:1))/81*100}%"></i></span><small>${PLANETS[(n-1)%10].n}方向 · 八十一难，每天闯一难</small>`}}setTimeout(()=>{const w=$('#vWarn');if(w)w.hidden=!!(window.VOICE&&window.VOICE.act_hat)},1500);$('#pName').textContent=p.name;const lv=lvOf(p.life);$('#pLv').textContent=`Lv.${lv+1} ${LVN[lv]}`;$('#pLvBar').style.width=lvProg(p.life)*100+'%';heroThumb($('#pAv'),p.skin);
+function renderHome(){const p=P();{const n=xyNan(p),dn=p.lastDay===dayStr(),el=$('#hNan');if(el){const d=NAN81[n-1],nx=NAN81[n%81],ns=[n-1,n,n+1].filter(x=>x>=1&&x<=81);el.innerHTML=`取经路 · <b>第 ${n} 难 · ${d.n}</b>${dn?' · 今天已通过':''}<span class="nanbar"><i style="width:${(n-(dn?0:1))/81*100}%"></i></span>`+
+  `<span class="nrow">${ns.map(x=>`<em class="${x<n||(x===n&&dn)?'done':x===n?'cur':''}">${x<n||(x===n&&dn)?'✓ ':''}${x} ${NAN81[x-1].n}</em>`).join('')}</span>`+
+  `<small>${dn?`明天：第 ${n%81+1} 难 · ${nx.n} · 大魔王${MONS[nx.b].n} · ${MODN[modOf(n%81+1)]}`:`今日大魔王：${MONS[d.b].n} · ${MODN[modOf(n)]} · 明天：${nx.n}`}</small>`}}setTimeout(()=>{const w=$('#vWarn');if(w)w.hidden=!!(window.VOICE&&window.VOICE.act_hat)},1500);$('#pName').textContent=p.name;const lv=lvOf(p.life);$('#pLv').textContent=`Lv.${lv+1} ${LVN[lv]}`;$('#pLvBar').style.width=lvProg(p.life)*100+'%';heroThumb($('#pAv'),p.skin);
  $('#hStreak').textContent=liveStreak(p);$('#bMode').textContent=MODE()==='camera'?'摄像头自动计数 · 点我切换':'手动点屏计数 · 点我切换';G.side='r';const pr=DB.prog;const ok=pr&&pr.pid===p.id;$('#bResume').hidden=!ok;if(ok)$('#bResume').textContent=`继续取经（第 ${pr.stage+1} 站 · 已跳 ${pr.count} 下）`;G.planet=8}
 function diagFull(){return['跳跳取经记 xy1',navigator.userAgent.replace(/.*Android/,'Android').slice(0,80),diagText(),'HTML语音 '+AUD.velOk+'/'+AUD.velErr+' 采样 '+(AC?AC.sampleRate:'-'),...ALOG.map(r=>r.join(' '))].join('\n')}
 function diagText(){const v=window.VOICE||{};return`xy1 · 声音 ${AC?AC.state:'未启动'} · 恢复 ${AUD.rs} · 重建 ${AUD.rb} · 配音 ${v.act_hat?'已加载':'未加载'} · 缺配音 ${AUD.miss} 句 · 常亮 ${WL.s?'开':'关'} · 识别 ${CV.ok?'正常':'无'}`}
