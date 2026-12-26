@@ -4,8 +4,8 @@
 #s{position:absolute;left:0;right:0;bottom:0;padding:10px 16px;background:rgba(11,10,28,.78);display:flex;gap:6px 20px;flex-wrap:wrap}#s b{color:#ffd23f}.bad{color:#ff8a78!important}
 #p{padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;flex-wrap:wrap;align-items:center}button{font:inherit;font-weight:700;min-height:50px;padding:8px 18px;border:0;background:#ff4a2f;color:#1a0603;flex:1}button.g{background:#26306b;color:#fff1cf}button:focus-visible{outline:3px solid #ffd23f}
 #r{display:none;width:100%}#r.on{display:block}#r div{display:flex;gap:10px;align-items:center;margin:6px 0 10px}#a{font:inherit;font-size:26px;width:120px;min-height:50px;text-align:center;background:#fff1cf;color:#0b0a1c;border:0}#o{width:100%}</style></head><body>
-<div id="w"><canvas id="cv"></canvas><div id="n">0</div><div id="s"><span>识别速度 <b id="f">-</b></span><span>双脚 <b id="ft">-</b></span><span id="m">点“开始”，后退到全身入镜</span></div></div>
-<div id="p"><div id="r"><p id="o"></p><div><label for="a">你实际跳了</label><input id="a" type="number" inputmode="numeric" min="0"><span>下</span></div></div><button id="go">开始 Start</button><button class="g" id="zero">清零</button><button class="g" id="send" hidden>发送记录（不含视频）</button></div>
+<div id="w"><canvas id="cv"></canvas><div id="n">0</div><div id="s"><span>识别速度 <b id="f">-</b></span><span>双脚 <b id="ft">-</b></span><span>绳声 <b id="sd">没开</b></span><span id="m">点“开始”，后退到全身入镜</span></div></div>
+<div id="p"><div id="r"><p id="o"></p><div><label for="a">你实际跳了</label><input id="a" type="number" inputmode="numeric" min="0"><span>下</span></div></div><button id="go">开始 Start</button><button class="g" id="zero">清零</button><button class="g" id="send" hidden>发送记录（不含视频和录音）</button></div>
 <script>/* 平台层：网页版。搬到微信小游戏时，只替换这个文件（wx 画布/存储/VisionKit/音频）。 */
 'use strict';
 class Det{constructor(){this.minUp=.055;this.reset()}reset(){this.buf=[];this.state=0;this.last=0;this.sy=null;this.torso=null;this.visible=false;this.stillMs=0;this.lastT=0}
@@ -18,8 +18,8 @@ const vid=document.createElement('video');vid.muted=true;vid.playsInline=true;vi
 const PB=/github\.io$/.test(location.hostname)?'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/':'../mp/';
 const script=src=>new Promise((a,b)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.onload=a;s.onerror=()=>b(new Error('load'));document.head.appendChild(s)});
 const cam={on:false,frames:0,stream:null,pose:null,want:false,gen:0,onPose:null,
- async start(){if(cam.on)return;cam.want=true;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');let st;try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false})}catch(e){throw new Error(e&&e.name==='NotAllowedError'?'denied':'nocam')}
-  if(!cam.want){st.getTracks().forEach(t=>t.stop());throw new Error('left')}cam.stream=st;vid.srcObject=st;try{await vid.play()}catch(e){}
+ async start(){if(cam.on)return;cam.want=true;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');let st;const VC={facingMode:'user',width:{ideal:640},height:{ideal:480}};try{if(navigator.audioSession)navigator.audioSession.type=cam.mic?'play-and-record':'playback'}catch(e){}try{if(cam.mic)try{st=await navigator.mediaDevices.getUserMedia({video:VC,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){st=null}if(!st)st=await navigator.mediaDevices.getUserMedia({video:VC,audio:false})}catch(e){throw new Error(e&&e.name==='NotAllowedError'?'denied':'nocam')}
+  if(!cam.want){st.getTracks().forEach(t=>t.stop());throw new Error('left')}cam.stream=st;vid.srcObject=new MediaStream(st.getVideoTracks());try{await vid.play()}catch(e){}
   if(!window.Pose){try{await script(PB+'pose.js')}catch(e){cam.stop();throw new Error('model')}}if(!cam.want){cam.stop();throw new Error('left')}
   if(!cam.pose){const p=new window.Pose({locateFile:f=>PB+f});p.setOptions({modelComplexity:0,smoothLandmarks:false,enableSegmentation:false,minDetectionConfidence:.5,minTrackingConfidence:.5});p.onResults(r=>{cam.frames++;cam.onPose&&cam.onPose(r.poseLandmarks||null,cam.ft)});cam.pose=p}
   cam.on=true;cam.frames=0;cam.loop()},
@@ -36,7 +36,7 @@ let sil=null,WL=null;
 return{vid,Q,cv,cam,hideCbs:[],size:()=>({w:innerWidth,h:innerHeight,dpr:Math.min(2,devicePixelRatio||1),st:+getComputedStyle(document.documentElement).getPropertyValue('--st').replace('px','')||0}),
  get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
  raf:f=>requestAnimationFrame(f),now:()=>performance.now(),off(w,h){const o=document.createElement('canvas');o.width=Math.max(1,w|0);o.height=Math.max(1,h|0);return o},
- ver:'4',bytes:async u=>{const r=await fetch(u);if(!r.ok)throw 0;return r.arrayBuffer()},
+ ver:'5',bytes:async u=>{const r=await fetch(u);if(!r.ok)throw 0;return r.arrayBuffer()},
  img:src=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=src}),
  async pack(n){for(let i=0;i<400&&!window[n];i++)await new Promise(r=>setTimeout(r,100));return window[n]},
  newAC(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}return new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'})},
@@ -75,15 +75,34 @@ class Skip{constructor(){this.p={sh:.5,a:.95,k:.18,tmin:.03,tmax:.3,ref:240,rk:.
  judge(t){if(!this.feet){this.on=false;this.wait=0;return 0}const p=this.real(this.feat(t));this.pr=this.c.length<2?p*.5:this.pr*.45+p*.55;
   if(this.on){if(this.pr<0.078){this.on=false;this.wait=0;return 0}return 1}
   this.wait=Math.min(3,this.wait+1);this.tent=p>.2;if(this.pr>0.793&&this.c.length>=3){this.on=true;const w=this.wait;this.wait=0;this.tent=false;return w}return 0}}
+/* 绳子打地声：只和摄像头互相核对，不单独计数。先学会“啪”声和跳起的固定时间差，稳定后才补漏、去重 */
+class Rope extends Skip{
+ reset(){super.reset();this.sl=[];this.hs=[];this.rope=false;this.ph=0;this.add=0;this.cut=0;this.biv=0}
+ slap(t){this.sl.push(t);while(this.sl.length&&t-this.sl[0]>6000)this.sl.shift()}
+ near(t,w){let b=null;for(const s of this.sl)if(Math.abs(s-t)<=w&&(b==null||Math.abs(s-t)<Math.abs(b-t)))b=s;return b}
+ learn(t,iv){let o=null;for(const s of this.sl){const d=s-t;if(d>=-iv*.5&&d<iv*.5&&(o==null||Math.abs(d-this.ph)<Math.abs(o-this.ph)))o=d}
+  this.hs.push(o==null?null:o/iv);if(this.hs.length>8)this.hs.shift();const h=this.hs.filter(x=>x!=null);if(this.hs.length<5||h.length<this.hs.length*.7){this.rope=false;if(h.length)this.ph=h[h.length-1]*iv;return}
+  let c=0,s=0;for(const x of h){c+=Math.cos(6.2832*x);s+=Math.sin(6.2832*x)}this.rope=Math.hypot(c,s)/h.length>.8;this.ph=Math.atan2(s,c)/6.2832*iv}
+ push(t,lm,asp){const l0=this.last,iv=this.iv,was=this.on;let k=+super.push(t,lm,asp);if(this.last===l0)return k;const g=this.last-l0;
+  if(!(was&&this.on&&k===1&&iv>0&&g<4*iv+400)){if(!this.on){this.hs=[];this.rope=false}return k}
+  const base=this.biv||iv;if(this.rope){
+   const n=Math.round(g/base);if(n>=2&&n<=4&&Math.abs(g/base-n)<.35){let f=0;for(let i=1;i<n;i++)if(this.near(l0+g*i/n+this.ph,g/n*.24)!=null)f++;if(f){this.add+=f;this.iv=iv;return k+f}}
+   if(g<base*.62){const a=this.near(l0+this.ph,base*.22),b=this.near(t+this.ph,base*.22);if(a!=null&&(b==null||a===b)&&t+this.ph<t-20){this.cut++;return 0}}}
+  if(g<iv*1.5&&g>iv*.6){this.biv=this.biv?this.biv+(g-this.biv)*.2:g;this.learn(l0,g)}return k}}
+/* 麦克风：只听 5–12 千赫的短促“啪”声，在本机实时处理，不录音、不上传 */
+const MIC=(()=>{let src=null,node=null,url=null;const code=`registerProcessor('slap',class extends AudioWorkletProcessor{constructor(){super();this.n=0;this.s=0;this.h=[0,0,0,0].map(()=>-9);this.m=.2;this.last=-9;this.c=0;this.N=Math.round(sampleRate/200)}
+process(i){const x=i[0]&&i[0][0];if(!x)return true;for(let k=0;k<x.length;k++){this.s+=x[k]*x[k];if(++this.n>=this.N){const e=Math.log(Math.sqrt(this.s/this.n)+1e-4);this.s=0;this.n=0;this.h.push(e);this.h.shift();this.c++;const d=Math.max(0,e-this.h[0]),t=currentTime+k/sampleRate;if(this.c>40&&d>this.m+.4&&t-this.last>.13){this.last=t;this.port.postMessage(t)}this.m+=(d-this.m)*.01}}return true}})`;
+ return{ok:false,async on(ac,stream,cb){MIC.off();const a=stream&&stream.getAudioTracks()[0];if(!a||!ac||!ac.audioWorklet)return false;try{if(!ac._sl){url=url||URL.createObjectURL(new Blob([code],{type:'text/javascript'}));await ac.audioWorklet.addModule(url);ac._sl=1}src=ac.createMediaStreamSource(new MediaStream([a]));let p=src;for(const[t,f]of[['highpass',5000],['highpass',5000],['lowpass',12000]]){const b=ac.createBiquadFilter();b.type=t;b.frequency.value=f;p.connect(b);p=b}node=new AudioWorkletNode(ac,'slap',{numberOfOutputs:1});p.connect(node);const z=ac.createGain();z.gain.value=0;node.connect(z);z.connect(ac.destination);node.port.onmessage=e=>cb(performance.now()-(ac.currentTime-e.data)*1000);return MIC.ok=true}catch(e){MIC.off();return false}},
+ off(){MIC.ok=false;try{src&&src.disconnect();node&&(node.port.onmessage=null,node.disconnect())}catch(e){}src=node=null}}})();
 
-const $=i=>document.getElementById(i),A=new Skip,B=new Det;let n=0,old=0,rec=[],on=0,L=null,t0=0,fs=[];const c=PF.cv,x=c.getContext('2d');
-PF.cam.onPose=(lm,ft)=>{L=lm;const t=ft||performance.now();if(on!==1)return;const k=+A.push(t,lm,(PF.vid.videoWidth||3)/(PF.vid.videoHeight||4));n+=k;if(B.push(t,lm))old++;$('n').textContent=n;fs.push(PF.cam.fps);const m={};if(lm)for(const i of[0,11,12,15,16,23,24,25,26,27,28,29,30,31,32])m[i]=[+lm[i].x.toFixed(4),+lm[i].y.toFixed(5),+(lm[i].visibility??1).toFixed(2)];if(rec.length<12000)rec.push([Math.round(t-t0),m,k])};
+const $=i=>document.getElementById(i),A=new Rope,S=new Skip,B=new Det;let ac=null,sN=0,sT=[],cam=0,n=0,old=0,rec=[],on=0,L=null,t0=0,fs=[];const c=PF.cv,x=c.getContext('2d');
+PF.cam.onPose=(lm,ft)=>{L=lm;const t=ft||performance.now();if(on!==1)return;const k=+A.push(t,lm,(PF.vid.videoWidth||3)/(PF.vid.videoHeight||4));n+=k;cam+=+S.push(t,lm,(PF.vid.videoWidth||3)/(PF.vid.videoHeight||4));if(B.push(t,lm))old++;$('n').textContent=n;fs.push(PF.cam.fps);const m={};if(lm)for(const i of[0,11,12,15,16,23,24,25,26,27,28,29,30,31,32])m[i]=[+lm[i].x.toFixed(4),+lm[i].y.toFixed(5),+(lm[i].visibility??1).toFixed(2)];if(rec.length<12000)rec.push([Math.round(t-t0),m,k])};
 function draw(){requestAnimationFrame(draw);const w=c.clientWidth,h=c.clientHeight;if(c.width!==w||c.height!==h){c.width=w;c.height=h}x.clearRect(0,0,w,h);const v=PF.vid;if(!PF.cam.on||v.readyState<2)return;const q=Math.min(w/v.videoWidth,h/v.videoHeight),W=v.videoWidth*q,H=v.videoHeight*q,X=(w-W)/2,Y=(h-H)/2;x.save();x.translate(X+W,Y);x.scale(-1,1);x.drawImage(v,0,0,W,H);if(L)for(const[i,col]of[[11,'#7fd7ff'],[12,'#7fd7ff'],[23,'#7fd7ff'],[24,'#7fd7ff'],[27,'#ffd23f'],[28,'#ffd23f'],[31,'#ffd23f'],[32,'#ffd23f']]){if((L[i].visibility??1)<.3)continue;x.fillStyle=col;x.beginPath();x.arc(L[i].x*W,L[i].y*H,7,0,7);x.fill()}x.restore();
- const f=PF.cam.fps||0;$('f').textContent=f?`每秒 ${f.toFixed(0)} 次`:'-';$('f').className=f&&f<12?'bad':'';if(on===1){const k=A.visible&&A.feet;$('ft').textContent=k?'看得到':'看不到';$('ft').className=k?'':'bad';$('m').textContent=!A.visible?'看不到你，再退后一点':!k?'请让双脚进入画面':A.on?'正在计数':'可以跳了，连续跳 3 下开始计数'}}
-const zero=()=>{n=old=0;rec=[];fs=[];t0=performance.now();A.reset();B.reset();$('n').textContent=0;$('r').className='';$('send').hidden=true};
+ const f=PF.cam.fps||0;$('f').textContent=f?`每秒 ${f.toFixed(0)} 次`:'-';$('f').className=f&&f<12?'bad':'';if(on===1){const k=A.visible&&A.feet;$('ft').textContent=k?'看得到':'看不到';$('ft').className=k?'':'bad';$('sd').textContent=!MIC.ok?'没开':A.rope?`${sN} 声，已对上节奏`:`${sN} 声`;$('m').textContent=!A.visible?'看不到你，再退后一点':!k?'请让双脚进入画面':A.on?'正在计数':'可以跳了，连续跳 3 下开始计数'}}
+const zero=()=>{n=old=cam=sN=0;sT=[];S.reset();rec=[];fs=[];t0=performance.now();A.reset();B.reset();$('n').textContent=0;$('r').className='';$('send').hidden=true};
 $('zero').onclick=()=>{zero();if(PF.cam.on){on=1;$('go').textContent='跳完了 Stop'}};
-$('go').onclick=async()=>{if(on===1){on=2;const s=fs.slice().sort((a,b)=>a-b),md=s[s.length>>1]||0;fs.md=md;$('r').className='on';$('a').value='';$('o').textContent=`新算法 ${n} 下，旧算法 ${old} 下，识别速度中位数每秒 ${md.toFixed(0)} 次。`;$('send').hidden=false;$('go').textContent='再测一次';$('m').textContent='已停止';return}
- if(!PF.cam.on){$('m').textContent='正在打开摄像头…';try{await PF.cam.start()}catch(e){$('m').textContent=e.message==='denied'?'摄像头没有允许，请在浏览器里允许后重试':e.message==='model'?'识别模型没有下载成功，请检查网络':'没有找到摄像头';return}PF.wake(true)}zero();on=1;$('go').textContent='跳完了 Stop'};
-$('a').oninput=()=>{const r=+$('a').value;if(r>0)$('o').textContent=`实际 ${r}，新算法 ${n}（差 ${n-r}），旧算法 ${old}（差 ${old-r}），识别速度每秒 ${(fs.md||0).toFixed(0)} 次。`};
-$('send').onclick=async()=>{const d={v:'4',real:+$('a').value||null,n,old,fps:+(fs.md||0).toFixed(1),W:PF.vid.videoWidth,H:PF.vid.videoHeight,ua:navigator.userAgent,fr:rec},f=new File([JSON.stringify(d)],'skip-record.json',{type:'application/json'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name==='AbortError')return}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()};
-draw();window.T={A,B,get n(){return n},get old(){return old}}</script></body></html>
+$('go').onclick=async()=>{if(on===1){on=2;const s=fs.slice().sort((a,b)=>a-b),md=s[s.length>>1]||0;fs.md=md;$('r').className='on';$('a').value='';$('o').textContent=`摄像头加绳声 ${n} 下，只用摄像头 ${cam} 下，听到 ${sN} 声，识别速度中位数每秒 ${md.toFixed(0)} 次。`;$('send').hidden=false;$('go').textContent='再测一次';$('m').textContent='已停止';return}
+ if(!PF.cam.on){$('m').textContent='正在打开摄像头…';try{ac=ac||PF.newAC();ac.resume();PF.cam.mic=true;await PF.cam.start();await MIC.on(ac,PF.cam.stream,t=>{A.slap(t);if(on===1){sN++;if(sT.length<9000)sT.push(Math.round(t-t0))}})}catch(e){$('m').textContent=e.message==='denied'?'摄像头没有允许，请在浏览器里允许后重试':e.message==='model'?'识别模型没有下载成功，请检查网络':'没有找到摄像头';return}PF.wake(true)}zero();on=1;$('go').textContent='跳完了 Stop'};
+$('a').oninput=()=>{const r=+$('a').value;if(r>0)$('o').textContent=`实际 ${r}。摄像头加绳声 ${n}（差 ${n-r}），只用摄像头 ${cam}（差 ${cam-r}），听到 ${sN} 声，识别速度每秒 ${(fs.md||0).toFixed(0)} 次。`};
+$('send').onclick=async()=>{const d={v:'5',real:+$('a').value||null,n,cam,old,slaps:sT,add:A.add,cut:A.cut,mic:MIC.ok,fps:+(fs.md||0).toFixed(1),W:PF.vid.videoWidth,H:PF.vid.videoHeight,ua:navigator.userAgent,fr:rec},f=new File([JSON.stringify(d)],'skip-record.json',{type:'application/json'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name==='AbortError')return}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()};
+draw();window.T={A,B,get cam(){return cam},get s(){return sN},get n(){return n},get old(){return old}}</script></body></html>
