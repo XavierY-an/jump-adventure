@@ -1,0 +1,89 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>Skip count check 计数测试</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0a1c">
+<style>*{box-sizing:border-box;margin:0}body{background:#0b0a1c;color:#fff1cf;font:600 17px/1.45 system-ui,"PingFang SC",sans-serif;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+#w{position:relative;flex:1;min-height:0;background:#05050f}#cv{position:absolute;inset:0;width:100%;height:100%}#n{position:absolute;left:16px;top:10px;font-size:min(34vw,30vh);line-height:1;font-weight:800;color:#ffd23f;text-shadow:0 3px 0 #0b0a1c,0 0 18px #0b0a1c;font-variant-numeric:tabular-nums}
+#s{position:absolute;left:0;right:0;bottom:0;padding:10px 16px;background:rgba(11,10,28,.78);display:flex;gap:6px 20px;flex-wrap:wrap}#s b{color:#ffd23f}.bad{color:#ff8a78!important}
+#p{padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;flex-wrap:wrap;align-items:center}button{font:inherit;font-weight:700;min-height:50px;padding:8px 18px;border:0;background:#ff4a2f;color:#1a0603;flex:1}button.g{background:#26306b;color:#fff1cf}button:focus-visible{outline:3px solid #ffd23f}
+#r{display:none;width:100%}#r.on{display:block}#r div{display:flex;gap:10px;align-items:center;margin:6px 0 10px}#a{font:inherit;font-size:26px;width:120px;min-height:50px;text-align:center;background:#fff1cf;color:#0b0a1c;border:0}#o{width:100%}</style></head><body>
+<div id="w"><canvas id="cv"></canvas><div id="n">0</div><div id="s"><span>识别速度 <b id="f">-</b></span><span>双脚 <b id="ft">-</b></span><span id="m">点“开始”，后退到全身入镜</span></div></div>
+<div id="p"><div id="r"><p id="o"></p><div><label for="a">你实际跳了</label><input id="a" type="number" inputmode="numeric" min="0"><span>下</span></div></div><button id="go">开始 Start</button><button class="g" id="zero">清零</button><button class="g" id="send" hidden>发送记录（不含视频）</button></div>
+<script>/* 平台层：网页版。搬到微信小游戏时，只替换这个文件（wx 画布/存储/VisionKit/音频）。 */
+'use strict';
+class Det{constructor(){this.minUp=.055;this.reset()}reset(){this.buf=[];this.state=0;this.last=0;this.sy=null;this.torso=null;this.visible=false;this.stillMs=0;this.lastT=0}
+ push(t,lm){const dt=this.lastT?t-this.lastT:0;this.lastT=t;if(!lm){this.visible=false;return false}const v=i=>lm[i]&&(lm[i].visibility===undefined||lm[i].visibility>.5);if(!(v(11)&&v(12)&&v(23)&&v(24))){this.visible=false;return false}
+ const sh=(lm[11].y+lm[12].y)/2,hp=(lm[23].y+lm[24].y)/2,tor=Math.abs(hp-sh);if(tor<.03){this.visible=false;return false}this.visible=true;this.torso=this.torso==null?tor:this.torso*.9+tor*.1;const y=(sh+hp)/2;this.sy=this.sy==null?y:this.sy*.35+y*.65;this.buf.push([t,this.sy]);while(this.buf.length&&t-this.buf[0][0]>750)this.buf.shift();
+ let base=-1,top=2;for(const b of this.buf){if(b[1]>base)base=b[1];if(b[1]<top)top=b[1]}const r=(base-this.sy)/this.torso,range=(base-top)/this.torso,up=Math.max(this.minUp,range*.5),down=up*.4;this.stillMs=range<.05?this.stillMs+dt:0;
+ if(this.state===0){if(r>up&&t-this.last>200&&this.buf.length>4){this.state=1;this.last=t;return true}}else if(r<down||t-this.last>1000)this.state=0;return false}}
+const PF=(()=>{const Q=new URLSearchParams(location.search),cv=document.getElementById('cv');
+const vid=document.createElement('video');vid.muted=true;vid.playsInline=true;vid.setAttribute('playsinline','');vid.autoplay=true;vid.style.cssText='position:fixed;width:2px;height:2px;opacity:.01;left:0;top:0;pointer-events:none';document.body.prepend(vid);
+const PB=/github\.io$/.test(location.hostname)?'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/':'../mp/';
+const script=src=>new Promise((a,b)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.onload=a;s.onerror=()=>b(new Error('load'));document.head.appendChild(s)});
+const cam={on:false,frames:0,stream:null,pose:null,want:false,gen:0,onPose:null,
+ async start(){if(cam.on)return;cam.want=true;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');let st;try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false})}catch(e){throw new Error(e&&e.name==='NotAllowedError'?'denied':'nocam')}
+  if(!cam.want){st.getTracks().forEach(t=>t.stop());throw new Error('left')}cam.stream=st;vid.srcObject=st;try{await vid.play()}catch(e){}
+  if(!window.Pose){try{await script(PB+'pose.js')}catch(e){cam.stop();throw new Error('model')}}if(!cam.want){cam.stop();throw new Error('left')}
+  if(!cam.pose){const p=new window.Pose({locateFile:f=>PB+f});p.setOptions({modelComplexity:0,smoothLandmarks:false,enableSegmentation:false,minDetectionConfidence:.5,minTrackingConfidence:.5});p.onResults(r=>{cam.frames++;cam.onPose&&cam.onPose(r.poseLandmarks||null,cam.ft)});cam.pose=p}
+  cam.on=true;cam.frames=0;cam.loop()},
+ async loop(){const g=++cam.gen;let seq=0,done=0,ft=0,wake=null,ct=-1;const live=()=>cam.on&&g===cam.gen,rv=!!vid.requestVideoFrameCallback;cam.fps=0;let lp=0;
+  const tick=n=>{if(!live())return;seq++;ft=n;if(wake){wake();wake=null}vid.requestVideoFrameCallback(tick)};if(rv)vid.requestVideoFrameCallback(tick);
+  while(live()){if(seq===done)await new Promise(r=>{wake=r;rv?setTimeout(r,120):requestAnimationFrame(r)});if(!live())break;
+   if(seq===done){if(vid.currentTime===ct){await new Promise(r=>setTimeout(r,8));continue}ft=performance.now()}done=seq;ct=vid.currentTime;if(vid.readyState<2)continue;
+   cam.ft=ft;try{await cam.pose.send({image:vid})}catch(e){}const n=performance.now();if(lp&&n-lp<2000){const f=1000/(n-lp);cam.fps=cam.fps?cam.fps*.93+f*.07:f}lp=n;await new Promise(r=>setTimeout(r,0))}},
+ stop(){cam.want=false;cam.on=false;if(cam.stream)cam.stream.getTracks().forEach(t=>t.stop());cam.stream=null;vid.srcObject=null},
+ map(R){const vw=vid.videoWidth||640,vh=vid.videoHeight||480,sc=Math.max(R.w/vw,R.h/vh);return{w:vw*sc,h:vh*sc,x:R.x+(R.w-vw*sc)/2,y:R.y+(R.h-vh*sc)/2}},
+ draw(c,R){if(vid.readyState<2)return false;const m=cam.map(R);c.save();c.translate(m.x+m.w,m.y);c.scale(-1,1);c.drawImage(vid,0,0,m.w,m.h);c.restore();return true}};
+const SILW=(()=>{const n=4410,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,22050,true);v.setUint32(28,44100,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);let t='';const u=new Uint8Array(b);for(let i=0;i<u.length;i++)t+=String.fromCharCode(u[i]);return btoa(t)})();
+let sil=null,WL=null;
+return{vid,Q,cv,cam,hideCbs:[],size:()=>({w:innerWidth,h:innerHeight,dpr:Math.min(2,devicePixelRatio||1),st:+getComputedStyle(document.documentElement).getPropertyValue('--st').replace('px','')||0}),
+ get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
+ raf:f=>requestAnimationFrame(f),now:()=>performance.now(),off(w,h){const o=document.createElement('canvas');o.width=Math.max(1,w|0);o.height=Math.max(1,h|0);return o},
+ ver:'4',bytes:async u=>{const r=await fetch(u);if(!r.ok)throw 0;return r.arrayBuffer()},
+ img:src=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=src}),
+ async pack(n){for(let i=0;i<400&&!window[n];i++)await new Promise(r=>setTimeout(r,100));return window[n]},
+ newAC(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}return new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'})},
+ unlock(){if(!sil){sil=new Audio('data:audio/wav;base64,'+SILW);sil.loop=true;sil.setAttribute('playsinline','')}if(sil.paused){const p=sil.play();p&&p.catch(()=>{})}},
+ font:(f,t)=>document.fonts?document.fonts.load(f,t).catch(()=>{}):Promise.resolve(),
+ onDown(f){cv.addEventListener('pointerdown',e=>f(e.clientX,e.clientY));addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();f(-1,-1)}})},
+ onUnlock(f){['pointerup','touchend','keydown'].forEach(e=>addEventListener(e,f,{passive:true,capture:true}))},
+ onResize(f){addEventListener('resize',f)},onHide(f){document.addEventListener('visibilitychange',()=>f(document.hidden))},
+ async wake(on){try{if(on&&'wakeLock'in navigator&&!WL){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>WL=null)}else if(!on&&WL){WL.release();WL=null}}catch(e){}},
+ env:()=>({wx:/MicroMessenger/i.test(navigator.userAgent),ios:/iPhone|iPad/i.test(navigator.userAgent)}),
+ stat(n){try{window.LA&&LA.track&&LA.track(n)}catch(e){}},hidden:()=>document.hidden}})();
+/* 跳绳计数：身体和双脚一起离地才算。先找出每一下，再判断像不像真跳；连续 3 下确认后把前面的补上。 */
+class Skip{constructor(){this.p={sh:.5,a:.95,k:.18,tmin:.03,tmax:.3,ref:240,rk:.25,al:.11,W:1300};this.reset()}
+ reset(){this.S=null;this.up=false;this.mn=this.mx=null;this.amp=0;this.last=-9e9;this.iv=0;this.done=true;this.visible=false;this.lt=0;this.q=[];this.c=[];this.on=false;this.wait=0;this.pr=0;this.feet=false;this.fe=1;this.tent=false}
+ feat(t){const q=this.q,n=q.length,R=i=>{let a=1e9,b=-1e9;for(const r of q){if(r[i]<a)a=r[i];if(r[i]>b)b=r[i]}return b-a};const m=i=>{let s=0;for(const r of q)s+=r[i];return s/n},C=(i,j)=>{const a=m(i),b=m(j);let x=0,y=0,z=0;for(const r of q){x+=(r[i]-a)*(r[j]-b);y+=(r[i]-a)**2;z+=(r[j]-b)**2}return x/Math.sqrt(y*z+1e-9)},lg=v=>Math.log(v+.004),J=i=>{let s=0;for(let k=1;k<n;k++)s+=Math.abs(q[k][i]-q[k-1][i]);return s};
+  const c=this.c,g=[];for(let i=Math.max(1,c.length-3);i<c.length;i++)g.push(c[i]-c[i-1]);const iv=g.length?g.reduce((a,b)=>a+b)/g.length:1500,ir=g.length>1?Math.log(Math.max(...g)/Math.min(...g)):.8;
+  const h=R(1),f=R(2),l=R(3),r=R(4),mx=Math.max(l,r),mi=Math.min(l,r);
+  return[lg(h),lg(f),lg(mx),lg(mi),C(1,2),Math.max(C(1,3),C(1,4)),Math.log(Math.min(iv,1500)/400),Math.min(ir,1.5),lg(R(5)),lg(R(6)),lg(J(1)),lg(J(3)+J(4)),q.reduce((s,r)=>s+r[7],0)/n,g.length>=2?1:0,-C(3,4)]}
+ push(t,lm,asp=.75){this.tent=false;const P=this.p,V=i=>lm&&lm[i]?(lm[i].visibility??1):0;
+  if(!(V(23)>.3&&V(24)>.3&&V(11)>.3&&V(12)>.3)){this.visible=false;return 0}this.visible=true;
+  if(t-this.lt>500){this.mn=null;this.up=false;this.done=true;this.q=[];this.c=[];this.on=false}this.lt=t;
+  const xx=(lm[23].x+lm[24].x)/2*asp,sx=(lm[11].x+lm[12].x)/2*asp-xx,sy=(lm[11].y+lm[12].y)/2,hy=(lm[23].y+lm[24].y)/2,T=Math.hypot(sx,hy-sy);if(T<.02)return 0;this.S=this.S==null?T:this.S+(T-this.S)*.04;const S=this.S;
+  const ft=(a,h,o)=>{let s=0,w=0;for(const i of[a,h,o])if(lm[i]){const q=Math.max(.02,V(i));s+=lm[i].y*q;w+=q}return w?s/w:hy};
+  const L=ft(27,29,31),R=ft(28,30,32),fv=(V(27)+V(28))/2;this.fe+=((fv>.35&&Math.max(L,R)<1.01?1:0)-this.fe)*.08;this.feet=this.fe>.3;
+  const b=-(sy*P.sh+hy*(1-P.sh))/S,f=-Math.max(L,R)/S,s=b*P.a+f*(1-P.a);
+  this.q.push([t,b,f,-L/S,-R/S,xx/S,-sy/S+hy/S,fv]);while(t-this.q[0][0]>P.W)this.q.shift();
+  if(this.mn==null){this.mn=this.mx=s;return 0}
+  const th=Math.min(P.tmax,Math.max(P.tmin,P.k*this.amp));let out=0;
+  if(!this.up){if(s<this.mn)this.mn=s;if(s-this.mn>=th){this.up=true;this.mx=s;this.done=false}}
+  if(this.up){if(s>this.mx)this.mx=s;
+   if(!this.done&&t-this.last>Math.max(P.ref,this.iv*P.rk)){this.done=true;const g=t-this.last;this.iv=g<1300?(this.iv?this.iv+(g-this.iv)*.25:g):0;if(g>=1300){this.wait=0;this.c=[];this.on=false;this.pr=0}this.last=t;this.c.push(t);if(this.c.length>5)this.c.shift();out=this.judge(t)}
+   if(this.mx-s>=th){const A=this.mx-this.mn;this.amp=this.amp?this.amp+(Math.min(A,this.amp*2.5)-this.amp)*P.al:A;this.up=false;this.done=true;this.mn=s}}
+  if(t-this.last>1500)this.amp*=.97;return out}
+ /* 真跳的样子：身体升降够大、两只脚都离地、脚和身体同步（或左右脚交替）、节奏稳、没有大步走动 */
+ real(x){const ss=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a))),e=i=>Math.exp(x[i])-.004;return ss(e(0),0.086/2,0.086)*ss(e(1),0.052/2,0.052)*ss(e(2),0.138/2,0.138)*ss(Math.max(x[4],x[5],x[14]),0.436-.3,0.436)*(1-0.014*ss(x[7],.35,.8))*(1-ss(e(9),0.376,0.376*2))}
+ judge(t){if(!this.feet){this.on=false;this.wait=0;return 0}const p=this.real(this.feat(t));this.pr=this.c.length<2?p*.5:this.pr*.45+p*.55;
+  if(this.on){if(this.pr<0.078){this.on=false;this.wait=0;return 0}return 1}
+  this.wait=Math.min(3,this.wait+1);this.tent=p>.2;if(this.pr>0.793&&this.c.length>=3){this.on=true;const w=this.wait;this.wait=0;this.tent=false;return w}return 0}}
+
+const $=i=>document.getElementById(i),A=new Skip,B=new Det;let n=0,old=0,rec=[],on=0,L=null,t0=0,fs=[];const c=PF.cv,x=c.getContext('2d');
+PF.cam.onPose=(lm,ft)=>{L=lm;const t=ft||performance.now();if(on!==1)return;const k=+A.push(t,lm,(PF.vid.videoWidth||3)/(PF.vid.videoHeight||4));n+=k;if(B.push(t,lm))old++;$('n').textContent=n;fs.push(PF.cam.fps);const m={};if(lm)for(const i of[0,11,12,15,16,23,24,25,26,27,28,29,30,31,32])m[i]=[+lm[i].x.toFixed(4),+lm[i].y.toFixed(5),+(lm[i].visibility??1).toFixed(2)];if(rec.length<12000)rec.push([Math.round(t-t0),m,k])};
+function draw(){requestAnimationFrame(draw);const w=c.clientWidth,h=c.clientHeight;if(c.width!==w||c.height!==h){c.width=w;c.height=h}x.clearRect(0,0,w,h);const v=PF.vid;if(!PF.cam.on||v.readyState<2)return;const q=Math.min(w/v.videoWidth,h/v.videoHeight),W=v.videoWidth*q,H=v.videoHeight*q,X=(w-W)/2,Y=(h-H)/2;x.save();x.translate(X+W,Y);x.scale(-1,1);x.drawImage(v,0,0,W,H);if(L)for(const[i,col]of[[11,'#7fd7ff'],[12,'#7fd7ff'],[23,'#7fd7ff'],[24,'#7fd7ff'],[27,'#ffd23f'],[28,'#ffd23f'],[31,'#ffd23f'],[32,'#ffd23f']]){if((L[i].visibility??1)<.3)continue;x.fillStyle=col;x.beginPath();x.arc(L[i].x*W,L[i].y*H,7,0,7);x.fill()}x.restore();
+ const f=PF.cam.fps||0;$('f').textContent=f?`每秒 ${f.toFixed(0)} 次`:'-';$('f').className=f&&f<12?'bad':'';if(on===1){const k=A.visible&&A.feet;$('ft').textContent=k?'看得到':'看不到';$('ft').className=k?'':'bad';$('m').textContent=!A.visible?'看不到你，再退后一点':!k?'请让双脚进入画面':A.on?'正在计数':'可以跳了，连续跳 3 下开始计数'}}
+const zero=()=>{n=old=0;rec=[];fs=[];t0=performance.now();A.reset();B.reset();$('n').textContent=0;$('r').className='';$('send').hidden=true};
+$('zero').onclick=()=>{zero();if(PF.cam.on){on=1;$('go').textContent='跳完了 Stop'}};
+$('go').onclick=async()=>{if(on===1){on=2;const s=fs.slice().sort((a,b)=>a-b),md=s[s.length>>1]||0;fs.md=md;$('r').className='on';$('a').value='';$('o').textContent=`新算法 ${n} 下，旧算法 ${old} 下，识别速度中位数每秒 ${md.toFixed(0)} 次。`;$('send').hidden=false;$('go').textContent='再测一次';$('m').textContent='已停止';return}
+ if(!PF.cam.on){$('m').textContent='正在打开摄像头…';try{await PF.cam.start()}catch(e){$('m').textContent=e.message==='denied'?'摄像头没有允许，请在浏览器里允许后重试':e.message==='model'?'识别模型没有下载成功，请检查网络':'没有找到摄像头';return}PF.wake(true)}zero();on=1;$('go').textContent='跳完了 Stop'};
+$('a').oninput=()=>{const r=+$('a').value;if(r>0)$('o').textContent=`实际 ${r}，新算法 ${n}（差 ${n-r}），旧算法 ${old}（差 ${old-r}），识别速度每秒 ${(fs.md||0).toFixed(0)} 次。`};
+$('send').onclick=async()=>{const d={v:'4',real:+$('a').value||null,n,old,fps:+(fs.md||0).toFixed(1),W:PF.vid.videoWidth,H:PF.vid.videoHeight,ua:navigator.userAgent,fr:rec},f=new File([JSON.stringify(d)],'skip-record.json',{type:'application/json'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name==='AbortError')return}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()};
+draw();window.T={A,B,get n(){return n},get old(){return old}}</script></body></html>
