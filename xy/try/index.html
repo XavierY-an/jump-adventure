@@ -1,0 +1,256 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>毫毛大阵 · 试玩</title><meta name="description" content="跳绳打小妖，护送唐僧去西天。打开就能玩，不用买设备。"><meta name="theme-color" content="#3a2160"><link rel="icon" href="../icon.png"><link rel="apple-touch-icon" href="../icon.png"><style>@font-face{font-family:"ZCOOL KuaiLe";font-display:swap;src:url(fonts/zk.woff?v=1) format("woff")}@font-face{font-family:"Ma Shan Zheng";font-display:swap;src:url(fonts/ms.woff?v=1) format("woff")}@font-face{font-family:"Fredoka";font-display:swap;font-weight:400 700;src:url(fonts/fd.woff2) format("woff2");unicode-range:U+20-7E,U+D7}:root{--st:env(safe-area-inset-top)}html,body{margin:0;height:100%;overflow:hidden;background:#3a2160;-webkit-user-select:none;user-select:none;touch-action:none}#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}</style></head><body><canvas id="cv" aria-label="跳跳取经记，跳绳打小妖的游戏"></canvas><script>/* 平台层：网页版。搬到微信小游戏时，只替换这个文件（wx 画布/存储/VisionKit/音频）。 */
+'use strict';
+class Det{constructor(){this.minUp=.055;this.reset()}reset(){this.buf=[];this.state=0;this.last=0;this.sy=null;this.torso=null;this.visible=false;this.stillMs=0;this.lastT=0}
+ push(t,lm){const dt=this.lastT?t-this.lastT:0;this.lastT=t;if(!lm){this.visible=false;return false}const v=i=>lm[i]&&(lm[i].visibility===undefined||lm[i].visibility>.5);if(!(v(11)&&v(12)&&v(23)&&v(24))){this.visible=false;return false}
+ const sh=(lm[11].y+lm[12].y)/2,hp=(lm[23].y+lm[24].y)/2,tor=Math.abs(hp-sh);if(tor<.03){this.visible=false;return false}this.visible=true;this.torso=this.torso==null?tor:this.torso*.9+tor*.1;const y=(sh+hp)/2;this.sy=this.sy==null?y:this.sy*.35+y*.65;this.buf.push([t,this.sy]);while(this.buf.length&&t-this.buf[0][0]>750)this.buf.shift();
+ let base=-1,top=2;for(const b of this.buf){if(b[1]>base)base=b[1];if(b[1]<top)top=b[1]}const r=(base-this.sy)/this.torso,range=(base-top)/this.torso,up=Math.max(this.minUp,range*.5),down=up*.4;this.stillMs=range<.05?this.stillMs+dt:0;
+ if(this.state===0){if(r>up&&t-this.last>200&&this.buf.length>4){this.state=1;this.last=t;return true}}else if(r<down||t-this.last>1000)this.state=0;return false}}
+const PF=(()=>{const Q=new URLSearchParams(location.search),cv=document.getElementById('cv');
+const vid=document.createElement('video');vid.muted=true;vid.playsInline=true;vid.setAttribute('playsinline','');vid.autoplay=true;vid.style.cssText='position:fixed;width:2px;height:2px;opacity:.01;left:0;top:0;pointer-events:none';document.body.prepend(vid);
+const PB=/github\.io$/.test(location.hostname)?'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/':'../mp/';
+const script=src=>new Promise((a,b)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.onload=a;s.onerror=()=>b(new Error('load'));document.head.appendChild(s)});
+const cam={on:false,frames:0,stream:null,pose:null,want:false,gen:0,onPose:null,
+ async start(){if(cam.on)return;cam.want=true;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');let st;const VC={facingMode:'user',width:{ideal:640},height:{ideal:480}};try{if(navigator.audioSession)navigator.audioSession.type=cam.mic?'play-and-record':'playback'}catch(e){}try{if(cam.mic)try{st=await navigator.mediaDevices.getUserMedia({video:VC,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){st=null}if(!st)st=await navigator.mediaDevices.getUserMedia({video:VC,audio:false})}catch(e){throw new Error(e&&e.name==='NotAllowedError'?'denied':'nocam')}
+  if(!cam.want){st.getTracks().forEach(t=>t.stop());throw new Error('left')}cam.stream=st;vid.srcObject=new MediaStream(st.getVideoTracks());try{await vid.play()}catch(e){}
+  if(!window.Pose){try{await script(PB+'pose.js')}catch(e){cam.stop();throw new Error('model')}}if(!cam.want){cam.stop();throw new Error('left')}
+  if(!cam.pose){const p=new window.Pose({locateFile:f=>PB+f});p.setOptions({modelComplexity:0,smoothLandmarks:false,enableSegmentation:false,minDetectionConfidence:.5,minTrackingConfidence:.5});p.onResults(r=>{cam.frames++;cam.onPose&&cam.onPose(r.poseLandmarks||null,cam.ft)});cam.pose=p}
+  cam.on=true;cam.frames=0;cam.loop()},
+ async loop(){const g=++cam.gen;let seq=0,done=0,ft=0,wake=null,ct=-1;const live=()=>cam.on&&g===cam.gen,rv=!!vid.requestVideoFrameCallback;cam.fps=0;let lp=0;
+  const tick=n=>{if(!live())return;seq++;ft=n;if(wake){wake();wake=null}vid.requestVideoFrameCallback(tick)};if(rv)vid.requestVideoFrameCallback(tick);
+  while(live()){if(seq===done)await new Promise(r=>{wake=r;rv?setTimeout(r,120):requestAnimationFrame(r)});if(!live())break;
+   if(seq===done){if(vid.currentTime===ct){await new Promise(r=>setTimeout(r,8));continue}ft=performance.now()}done=seq;ct=vid.currentTime;if(vid.readyState<2)continue;
+   cam.ft=ft;try{await cam.pose.send({image:vid})}catch(e){}const n=performance.now();if(lp&&n-lp<2000){const f=1000/(n-lp);cam.fps=cam.fps?cam.fps*.93+f*.07:f}lp=n;await new Promise(r=>setTimeout(r,0))}},
+ stop(){cam.want=false;cam.on=false;if(cam.stream)cam.stream.getTracks().forEach(t=>t.stop());cam.stream=null;vid.srcObject=null},
+ map(R){const vw=vid.videoWidth||640,vh=vid.videoHeight||480,sc=Math.max(R.w/vw,R.h/vh);return{w:vw*sc,h:vh*sc,x:R.x+(R.w-vw*sc)/2,y:R.y+(R.h-vh*sc)/2}},
+ draw(c,R){if(vid.readyState<2)return false;const m=cam.map(R);c.save();c.translate(m.x+m.w,m.y);c.scale(-1,1);c.drawImage(vid,0,0,m.w,m.h);c.restore();return true}};
+const SILW=(()=>{const n=4410,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,22050,true);v.setUint32(28,44100,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);let t='';const u=new Uint8Array(b);for(let i=0;i<u.length;i++)t+=String.fromCharCode(u[i]);return btoa(t)})();
+let sil=null,WL=null;
+return{vid,Q,cv,cam,hideCbs:[],size:()=>({w:innerWidth,h:innerHeight,dpr:Math.min(2,devicePixelRatio||1),st:+getComputedStyle(document.documentElement).getPropertyValue('--st').replace('px','')||0}),
+ get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
+ raf:f=>requestAnimationFrame(f),now:()=>performance.now(),off(w,h){const o=document.createElement('canvas');o.width=Math.max(1,w|0);o.height=Math.max(1,h|0);return o},
+ ver:'1',bytes:async u=>{const r=await fetch(u);if(!r.ok)throw 0;return r.arrayBuffer()},
+ img:src=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=src}),
+ async pack(n){for(let i=0;i<400&&!window[n];i++)await new Promise(r=>setTimeout(r,100));return window[n]},
+ newAC(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}return new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'})},
+ unlock(){if(!sil){sil=new Audio('data:audio/wav;base64,'+SILW);sil.loop=true;sil.setAttribute('playsinline','')}if(sil.paused){const p=sil.play();p&&p.catch(()=>{})}},
+ font:(f,t)=>document.fonts?document.fonts.load(f,t).catch(()=>{}):Promise.resolve(),
+ onDown(f){cv.addEventListener('pointerdown',e=>f(e.clientX,e.clientY));addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();f(-1,-1)}})},
+ onUnlock(f){['pointerup','touchend','keydown'].forEach(e=>addEventListener(e,f,{passive:true,capture:true}))},
+ onResize(f){addEventListener('resize',f)},onHide(f){document.addEventListener('visibilitychange',()=>f(document.hidden))},
+ async wake(on){try{if(on&&'wakeLock'in navigator&&!WL){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>WL=null)}else if(!on&&WL){WL.release();WL=null}}catch(e){}},
+ env:()=>({wx:/MicroMessenger/i.test(navigator.userAgent),ios:/iPhone|iPad/i.test(navigator.userAgent)}),
+ stat(n){try{window.LA&&LA.track&&LA.track(n)}catch(e){}},hidden:()=>document.hidden}})();
+/* 跳绳计数：身体和双脚一起离地才算。先找出每一下，再判断像不像真跳；连续 3 下确认后把前面的补上。 */
+class Skip{constructor(){this.p={sh:.5,a:.95,k:.18,tmin:.03,tmax:.3,ref:240,rk:.25,al:.11,W:1300};this.reset()}
+ reset(){this.S=null;this.up=false;this.mn=this.mx=null;this.amp=0;this.last=-9e9;this.iv=0;this.done=true;this.visible=false;this.lt=0;this.q=[];this.c=[];this.on=false;this.wait=0;this.pr=0;this.feet=false;this.fe=1;this.tent=false}
+ feat(t){const q=this.q,n=q.length,R=i=>{let a=1e9,b=-1e9;for(const r of q){if(r[i]<a)a=r[i];if(r[i]>b)b=r[i]}return b-a};const m=i=>{let s=0;for(const r of q)s+=r[i];return s/n},C=(i,j)=>{const a=m(i),b=m(j);let x=0,y=0,z=0;for(const r of q){x+=(r[i]-a)*(r[j]-b);y+=(r[i]-a)**2;z+=(r[j]-b)**2}return x/Math.sqrt(y*z+1e-9)},lg=v=>Math.log(v+.004),J=i=>{let s=0;for(let k=1;k<n;k++)s+=Math.abs(q[k][i]-q[k-1][i]);return s};
+  const c=this.c,g=[];for(let i=Math.max(1,c.length-3);i<c.length;i++)g.push(c[i]-c[i-1]);const iv=g.length?g.reduce((a,b)=>a+b)/g.length:1500,ir=g.length>1?Math.log(Math.max(...g)/Math.min(...g)):.8;
+  const h=R(1),f=R(2),l=R(3),r=R(4),mx=Math.max(l,r),mi=Math.min(l,r);
+  return[lg(h),lg(f),lg(mx),lg(mi),C(1,2),Math.max(C(1,3),C(1,4)),Math.log(Math.min(iv,1500)/400),Math.min(ir,1.5),lg(R(5)),lg(R(6)),lg(J(1)),lg(J(3)+J(4)),q.reduce((s,r)=>s+r[7],0)/n,g.length>=2?1:0,-C(3,4)]}
+ push(t,lm,asp=.75){this.tent=false;const P=this.p,V=i=>lm&&lm[i]?(lm[i].visibility??1):0;
+  if(!(V(23)>.3&&V(24)>.3&&V(11)>.3&&V(12)>.3)){this.visible=false;return 0}this.visible=true;
+  if(t-this.lt>500){this.mn=null;this.up=false;this.done=true;this.q=[];this.c=[];this.on=false}this.lt=t;
+  const xx=(lm[23].x+lm[24].x)/2*asp,sx=(lm[11].x+lm[12].x)/2*asp-xx,sy=(lm[11].y+lm[12].y)/2,hy=(lm[23].y+lm[24].y)/2,T=Math.hypot(sx,hy-sy);if(T<.02)return 0;this.S=this.S==null?T:this.S+(T-this.S)*.04;const S=this.S;
+  const ft=(a,h,o)=>{let s=0,w=0;for(const i of[a,h,o])if(lm[i]){const q=Math.max(.02,V(i));s+=lm[i].y*q;w+=q}return w?s/w:hy};
+  const L=ft(27,29,31),R=ft(28,30,32),fv=(V(27)+V(28))/2;this.fe+=((fv>.35&&Math.max(L,R)<1.01?1:0)-this.fe)*.08;this.feet=this.fe>.3;
+  const b=-(sy*P.sh+hy*(1-P.sh))/S,f=-Math.max(L,R)/S,s=b*P.a+f*(1-P.a);
+  this.q.push([t,b,f,-L/S,-R/S,xx/S,-sy/S+hy/S,fv]);while(t-this.q[0][0]>P.W)this.q.shift();
+  if(this.mn==null){this.mn=this.mx=s;return 0}
+  const th=Math.min(P.tmax,Math.max(P.tmin,P.k*this.amp));let out=0;
+  if(!this.up){if(s<this.mn)this.mn=s;if(s-this.mn>=th){this.up=true;this.mx=s;this.done=false}}
+  if(this.up){if(s>this.mx)this.mx=s;
+   if(!this.done&&t-this.last>Math.max(P.ref,this.iv*P.rk)){this.done=true;const g=t-this.last;this.iv=g<1300?(this.iv?this.iv+(g-this.iv)*.25:g):0;if(g>=1300){this.wait=0;this.c=[];this.on=false;this.pr=0}this.last=t;this.c.push(t);if(this.c.length>5)this.c.shift();out=this.judge(t)}
+   if(this.mx-s>=th){const A=this.mx-this.mn;this.amp=this.amp?this.amp+(Math.min(A,this.amp*2.5)-this.amp)*P.al:A;this.up=false;this.done=true;this.mn=s}}
+  if(t-this.last>1500)this.amp*=.97;return out}
+ /* 真跳的样子：身体升降够大、两只脚都离地、脚和身体同步（或左右脚交替）、节奏稳、没有大步走动 */
+ real(x){const ss=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a))),e=i=>Math.exp(x[i])-.004;return ss(e(0),0.086/2,0.086)*ss(e(1),0.052/2,0.052)*ss(e(2),0.138/2,0.138)*ss(Math.max(x[4],x[5],x[14]),0.436-.3,0.436)*(1-0.014*ss(x[7],.35,.8))*(1-ss(e(9),0.376,0.376*2))}
+ judge(t){if(!this.feet){this.on=false;this.wait=0;return 0}const p=this.real(this.feat(t));this.pr=this.c.length<2?p*.5:this.pr*.45+p*.55;
+  if(this.on){if(this.pr<0.078){this.on=false;this.wait=0;return 0}return 1}
+  this.wait=Math.min(3,this.wait+1);this.tent=p>.2;if(this.pr>0.793&&this.c.length>=3){this.on=true;const w=this.wait;this.wait=0;this.tent=false;return w}return 0}}
+
+/* 绳子打地声：只和摄像头互相核对，不单独计数。先学会“啪”声和跳起的固定时间差，稳定后才补漏、去重 */
+class Rope extends Skip{
+ reset(){super.reset();this.sl=[];this.hs=[];this.rope=false;this.ph=0;this.add=0;this.cut=0;this.biv=0}
+ slap(t){this.sl.push(t);while(this.sl.length&&t-this.sl[0]>6000)this.sl.shift()}
+ near(t,w){let b=null;for(const s of this.sl)if(Math.abs(s-t)<=w&&(b==null||Math.abs(s-t)<Math.abs(b-t)))b=s;return b}
+ learn(t,iv){let o=null;for(const s of this.sl){const d=s-t;if(d>=-iv*.5&&d<iv*.5&&(o==null||Math.abs(d-this.ph)<Math.abs(o-this.ph)))o=d}
+  this.hs.push(o==null?null:o/iv);if(this.hs.length>8)this.hs.shift();const h=this.hs.filter(x=>x!=null);if(this.hs.length<5||h.length<this.hs.length*.7){this.rope=false;if(h.length)this.ph=h[h.length-1]*iv;return}
+  let c=0,s=0;for(const x of h){c+=Math.cos(6.2832*x);s+=Math.sin(6.2832*x)}this.rope=Math.hypot(c,s)/h.length>.8;this.ph=Math.atan2(s,c)/6.2832*iv}
+ push(t,lm,asp){const l0=this.last,iv=this.iv,was=this.on;let k=+super.push(t,lm,asp);if(this.last===l0)return k;const g=this.last-l0;
+  if(!(was&&this.on&&k===1&&iv>0&&g<4*iv+400)){if(!this.on){this.hs=[];this.rope=false}return k}
+  const base=this.biv||iv;if(this.rope){
+   const n=Math.round(g/base);if(n>=2&&n<=4&&Math.abs(g/base-n)<.35){let f=0;for(let i=1;i<n;i++)if(this.near(l0+g*i/n+this.ph,g/n*.24)!=null)f++;if(f){this.add+=f;this.iv=iv;return k+f}}
+   if(g<base*.62){const a=this.near(l0+this.ph,base*.22),b=this.near(t+this.ph,base*.22);if(a!=null&&(b==null||a===b)&&t+this.ph<t-20){this.cut++;return 0}}}
+  if(g<iv*1.5&&g>iv*.6){this.biv=this.biv?this.biv+(g-this.biv)*.2:g;this.learn(l0,g)}return k}}
+/* 麦克风：只听 5–12 千赫的短促“啪”声，在本机实时处理，不录音、不上传 */
+const MIC=(()=>{let src=null,node=null,url=null;const code=`registerProcessor('slap',class extends AudioWorkletProcessor{constructor(){super();this.n=0;this.s=0;this.h=[0,0,0,0].map(()=>-9);this.m=.2;this.last=-9;this.c=0;this.N=Math.round(sampleRate/200)}
+process(i){const x=i[0]&&i[0][0];if(!x)return true;for(let k=0;k<x.length;k++){this.s+=x[k]*x[k];if(++this.n>=this.N){const e=Math.log(Math.sqrt(this.s/this.n)+1e-4);this.s=0;this.n=0;this.h.push(e);this.h.shift();this.c++;const d=Math.max(0,e-this.h[0]),t=currentTime+k/sampleRate;if(this.c>40&&d>this.m+.4&&t-this.last>.13){this.last=t;this.port.postMessage(t)}this.m+=(d-this.m)*.01}}return true}})`;
+ return{ok:false,async on(ac,stream,cb){MIC.off();const a=stream&&stream.getAudioTracks()[0];if(!a||!ac||!ac.audioWorklet)return false;try{if(!ac._sl){url=url||URL.createObjectURL(new Blob([code],{type:'text/javascript'}));await ac.audioWorklet.addModule(url);ac._sl=1}src=ac.createMediaStreamSource(new MediaStream([a]));let p=src;for(const[t,f]of[['highpass',5000],['highpass',5000],['lowpass',12000]]){const b=ac.createBiquadFilter();b.type=t;b.frequency.value=f;p.connect(b);p=b}node=new AudioWorkletNode(ac,'slap',{numberOfOutputs:1});p.connect(node);const z=ac.createGain();z.gain.value=0;node.connect(z);z.connect(ac.destination);node.port.onmessage=e=>cb(performance.now()-(ac.currentTime-e.data)*1000);return MIC.ok=true}catch(e){MIC.off();return false}},
+ off(){MIC.ok=false;try{src&&src.disconnect();node&&(node.port.onmessage=null,node.disconnect())}catch(e){}src=node=null}}})();
+
+/* 声音：只用 WebAudio，微信小游戏也有同样接口 */
+let AC=null,MG=null,NB=null,BUS=null,BLP=null;
+/* 听绳声时，游戏声音让出 3800 赫兹以上，免得鼓点被当成绳声 */
+function bandSplit(on){if(BLP)BLP.forEach(b=>b.frequency.value=on?3800:20000)}
+const NF=n=>440*2**((n-69)/12);
+function audio(){try{if(!AC){AC=PF.newAC();BUS=AC.createGain();BLP=[0,1].map(()=>{const b=AC.createBiquadFilter();b.type='lowpass';b.frequency.value=20000;return b});BUS.connect(BLP[0]);BLP[0].connect(BLP[1]);const LM=AC.createDynamicsCompressor();LM.threshold.value=-9;LM.knee.value=6;LM.ratio.value=14;LM.attack.value=.002;LM.release.value=.12;BLP[1].connect(LM);LM.connect(AC.destination);AC.LM=LM;MG=AC.createGain();MG.gain.value=.62;MG.connect(BUS)}if(AC.state!=='running'&&AC.state!=='closed')AC.resume().catch(()=>{})}catch(e){}return AC}
+PF.onUnlock(()=>{audio();PF.unlock()});let stallN=0,lastCT=-1,needTap=false;setInterval(()=>{if(!AC||PF.hidden())return;if(AC.state!=='running'||AC.currentTime===lastCT){audio();if(++stallN>=3)needTap=true}else{stallN=0;needTap=false}lastCT=AC.currentTime},1200);
+function tone(f,d,type='sine',vol=.3,when=0,slide=0){if(!AC)return;const t=AC.currentTime+Math.max(0,when),o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(MG);o.start(t);o.stop(t+d+.03)}
+function noise(d,vol=.2,when=0,hp=800){if(!AC)return;if(!NB){NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const ch=NB.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1}const t=AC.currentTime+Math.max(0,when),s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;f.type='highpass';f.frequency.value=hp;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f);f.connect(g);g.connect(MG);s.start(t,Math.random()*.5,d+.05)}
+/* ===== 声音：闭着眼也知道妖潮到哪了 ===== */
+const VO={},VQ=[];let VN=null;
+const vload=k=>VO[k]||(AC?VO[k]=PF.bytes('a/'+k+'.mp3?v='+PF.ver).then(b=>new Promise(r=>AC.decodeAudioData(b,r,()=>r(null)))).catch(()=>{VO[k]=null;return null}):null);
+const VALL=["best", "blast", "c10", "c100", "c110", "c120", "c130", "c140", "c150", "c160", "c170", "c180", "c190", "c20", "c200", "c30", "c40", "c50", "c60", "c70", "c80", "c90", "count", "d1", "d10", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9", "help", "last", "look", "near", "w_back", "w_boss_0", "w_boss_2", "w_cap_0", "w_feet", "w_hair", "w_hi_1", "w_idle_0", "w_jump", "w_keep_0", "w_ring_1", "w_saved_0", "w_start_0", "w_trip_0", "w_trip_1", "w_win_0", "w_win_3", "x10", "x2", "x20", "x5"];let vall=0;
+/* 说话：高优先级打断低的；q=1 表示排在后面说 */
+function say(k,pri=1,q=0){if(!AC)return;if(VN&&(q||pri<=VN.pri)){if(q||pri>=2){if(VQ.length<2)VQ.push([k,pri,PF.now()])}return}if(VN)stopV();const me=VN={k,pri};(DU.log=DU.log||[]).push(k);const p=vload(k);if(!p){VN=null;return}
+ p.then(b=>{if(VN!==me)return;if(!b){VN=null;return nextV()}const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;g.gain.value=1.5;s.connect(g);g.connect(BUS);MG.gain.setTargetAtTime(.34,AC.currentTime,.03);me.s=s;const fin=()=>{if(VN!==me)return;VN=null;MG.gain.setTargetAtTime(.62,AC.currentTime,.08);nextV()};s.onended=fin;s.start();setTimeout(fin,b.duration*1000+350)})}
+function nextV(){while(VQ.length){const[k,p,t]=VQ.shift();if(PF.now()-t<1900)return say(k,p)}}
+function stopV(){if(VN&&VN.s)try{VN.s.onended=null;VN.s.stop()}catch(e){}VN=null}
+function hush(){VQ.length=0;stopV();if(AC)MG.gain.setTargetAtTime(.62,AC.currentTime,.05)}
+const PE=[0,2,4,7,9],nt=i=>60+12*Math.floor(i/5)+PE[i%5];
+const SND={nx:0,st:0,
+ tap(){tone(NF(79),.07,'triangle',.2)},tick(i){tone(NF(76+i*3),.13,'square',.1);tone(NF(76+i*3),.2,'triangle',.25)},ten(){[0,7,12].forEach((q,i)=>tone(NF(72+q),.3,'triangle',.2,i*.05))},
+ /* 一个大圣是“啪”，十个大圣是“啪啪啪”一片；连得越久音越高 */
+ hit(x,sk){const n=x===1?1:x===2?2:x===5?4:x===10?6:8;for(let i=0;i<n;i++){const w=.17+i*(.13/n);noise(.07,.3/Math.sqrt(n),w,1300);tone(165+i*14,.12,'sine',.55/Math.sqrt(n),w,.45)}tone(NF(nt(Math.min(16,sk>>1))),.18,'triangle',.2,.17);if(x>=5)tone(NF(nt(Math.min(16,sk>>1))+7),.16,'triangle',.1,.2);if(x>=10){noise(.25,.16,.17,300);tone(70,.25,'sine',.35,.17,.5)}},
+ climb(i){tone(NF(57+i*2),.2,'sawtooth',.12);tone(NF(69+i*2),.22,'triangle',.24)},
+ up(l){[0,4,7,12,16].forEach((q,i)=>tone(NF(62+l*2+q),.4,'triangle',.22,i*.06));noise(.5,.2,0,2500);tone(200,.5,'sine',.2,0,4)},
+ bad(){tone(300,.45,'sawtooth',.2,0,.35);noise(.35,.25,.05,500);tone(60,.7,'sine',.6,.1,.6)},
+ boom(w=0){noise(.9,.7,w,50);tone(80,.9,'sine',.9,w,.3);noise(.3,.35,w,2500)},win(){[0,4,7,12,16,19,24].forEach((q,i)=>tone(NF(67+q),.4,'triangle',.24,i*.08))},
+ gong(){[1,1.48,2.1,2.7].forEach((q,i)=>tone(98*q,1.9,'sine',.28/(1+i),0,.97));noise(.5,.15,0,2000)},
+ /* 鼓：远了又低又慢，近了又密又响，到跟前加心跳 */
+ run(){if(AC&&AC.state==='running'&&!vall){vall=1;VALL.forEach(vload)}if(!AC||AC.state!=='running'||G.ph!=='fight'||!F||F.fin){SND.nx=0;return}const now=AC.currentTime;if(!SND.nx||SND.nx<now-.5)SND.nx=now+.05;while(SND.nx<now+.12){const w=SND.nx-now,d=F.dg||0,s=SND.st++,cr=!!F.cr,b=cr?.36:beat()*(d>.7?.5:1);
+   if(cr){tone(52,.16,'sine',.95,w,.7);tone(46,.2,'sine',.75,w+.13,.7);noise(.09,.16+.12*(s%2),w+.06,300)}
+   else{const v=.3+.5*d;tone(s%4===0?78:96,.2,'sine',v,w,.5);noise(.04,.05+.12*d,w,1800);if(d>.4)for(const q of[.33,.66])noise(.05,.1*d,w+b*q,500);if(F.boss&&s%4===2)tone(55,.4,'sawtooth',.13,w,.7);if(F.lv>1&&s%2)tone(NF(nt(5+(s*3)%5)),.16,'triangle',.05+.02*F.lv,w)}
+   SND.nx+=b}}};
+/* ===== 试玩版：一下算一下；连着不断，大圣越来越多 ===== */
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],TAU=Math.PI*2;
+const INK='#1c1712',GOLD='#ffd23f',FN='Fredoka,"ZCOOL KuaiLe","PingFang SC",sans-serif',BR='"Ma Shan Zheng",KaiTi,serif';
+const cv=PF.cv,c=cv.getContext('2d'),CAM=PF.cam,det=new Rope();let T=0,W=390,H=844,Z=1,OX=0,ST=0,PW=390,PH=844;
+const KEY='jjxq-try1',DB=Object.assign({N:100,rec:[],best:0,rope:false},PF.get(KEY)||{}),save=()=>PF.set(KEY,DB);
+const G={ph:'home',btn:[],shake:0,flash:0,parts:[]};let F=null;
+/* ===== 画面尺寸：永远按竖屏来画，横着放就居中 ===== */
+let DCAP=2;function resize(){const s=PF.size();PW=s.w;PH=s.h;const d=Math.min(s.dpr,DCAP);cv.width=PW*d;cv.height=PH*d;cv.style.width=PW+'px';cv.style.height=PH+'px';const w=Math.min(PW,PH*.62);Z=w/390;W=390;H=PH/Z;OX=(PW-w)/2;ST=(s.st||0)/Z;G.d=d}
+/* ===== 图 ===== */
+const IM={};let ready=false;const small=(im,w)=>{const o=PF.off(w,w*im.height/im.width),x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,o.width,o.height);return o};
+async function load(){await Promise.all(['bg','gob','dark','hero','act','bear','tang','baigu'].map(async k=>{IM[k]=await PF.img('img/'+k+'.webp?v='+PF.ver)}));IM.dark=small(IM.dark,110);IM.gobS=small(IM.gob,130);IM.heroS=small(IM.hero,170);IM.actS=small(IM.act,230);ready=true}
+/* 站在 (x,y) 脚底，按高度 h 画 */
+function spr(k,x,y,h,o={}){const im=IM[k];if(!im)return;const w=h*im.width/im.height;c.save();c.translate(x,y);if(o.rot)c.rotate(o.rot);c.scale(o.fx?-1:1,o.sy||1);if(o.a!=null)c.globalAlpha*=o.a;c.drawImage(im,-w*(o.ax??.5),-h,w,h);if(o.fl){c.globalCompositeOperation='lighter';c.globalAlpha*=o.fl;c.drawImage(im,-w*(o.ax??.5),-h,w,h)}c.restore()}
+/* ===== 字 ===== */
+function big(t,x,y,f,col='#fff',o={}){c.font=`${o.w||700} ${f}px ${o.n||FN}`;c.textAlign=o.al||'center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=f*(o.lw||.17);c.strokeStyle=o.st||INK;c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y)}
+function tx(t,x,y,f,col=INK,al='center',mw){c.font=`${f}px ${FN}`;if(mw){const w=c.measureText(t).width;if(w>mw)c.font=`${f*mw/w}px ${FN}`}c.textAlign=al;c.textBaseline='middle';c.fillStyle=col;c.fillText(t,x,y)}
+function rr(x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)}
+function box(x,y,w,h,r,f,lw=4,st=INK){rr(x,y,w,h,r);c.fillStyle=f;c.fill();if(lw){c.lineWidth=lw;c.strokeStyle=st;c.stroke()}}
+function btn(id,t,x,y,w,h,fn,o={}){const d=G.dn===id&&T-G.dt<.14?3:0;box(x,y+5,w,h,o.r??h/2,INK,3);box(x,y+d,w,h,o.r??h/2,o.col||GOLD,4);tx(t,x+w/2,y+d+h/2+1,o.f||h*.42,o.tc||INK,'center',w-18);G.btn.push({id,x,y,w,h:h+6,fn})}
+const star=(x,y,r,a)=>{c.beginPath();for(let i=0;i<10;i++){const q=i%2?r*.45:r,b=a+i*Math.PI/5;c.lineTo(x+Math.cos(b)*q,y+Math.sin(b)*q)}c.closePath()};
+function burst(x,y,n,cols,sp=1,sz=1){if(G.parts.length>150)return;for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(80,330)*sp;G.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-80,l:rnd(.35,.75),r:rnd(4,9)*sz,col:pick(cols),rot:rnd(0,6)})}}
+/* ===== 规则 =====
+   F.n 真实下数，只会加；F.g 倍数进度，绊绳退一档。门槛按平时一口气能连多少来定 */
+const XS=[1,2,5,10,20],med=a=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[b.length>>1]:0};
+function gates(N){const R=DB.rec.slice(-5).map(r=>r.sl),k=R.length?clamp(med(R)*1.05/30,.45,2.2):1,q=Math.min(1,N*.55/(50*k))*k;return[0,10,20,30,50].map((v,i)=>i?Math.max(i*4,Math.round(v*q)):0)}
+const BACK=10; /* 绊了以后，连跳几下翻盘 */
+function start(){const N=DB.N;F={N,n:0,lv:0,g:0,sk:0,sl:0,trip:0,top:0,th:gates(N),t:0,last:0,iv:[],p:.12,pt:.12,cr:null,cap:0,kill:0,foe:[],fly:[],shot:[],hop:9,num:0,gold:0,fin:null,boss:null,idle:0,nf:0,best0:DB.best,rb:0,said:{},tm:0};for(let i=0;i<34;i++)addFoe(1);sortFoe();G.ph='fight';G.parts=[];PF.wake(true);PF.stat('try_start');say('w_start_0',2)}
+const comboLim=()=>clamp((F.iv.length>2?med(F.iv):.6)*2.1,1.1,1.8),beat=()=>F&&F.iv.length>2?clamp(med(F.iv),.28,.9):.5;
+function jump(at){if(G.ph==='calib')return calJump(1);if(G.ph!=='fight'||F.n>=F.N)return;const now=at||PF.now(),gap=F.n?(now-F.last)/1000:9;if(F.n&&gap>comboLim())trip();F.last=now;F.n++;F.sk++;F.sl=Math.max(F.sl,F.sk);F.hop=0;F.num=1;F.idle=0;F.cs=0;
+ if(gap<1.6){F.iv.push(gap);if(F.iv.length>7)F.iv.shift()}else F.iv=F.iv.slice(-3);
+ const left=F.N-F.n,x=XS[F.lv];
+ /* 倍数 */
+ if(F.lv<4){F.g++;const d=F.th[F.lv+1]-F.g;if(d<=3&&d>0&&left>4){SND.tick(3-d);if(d===3&&F.lv<3&&!F.cr)say('near',1)}if(d<=0){F.lv++;F.top=Math.max(F.top,F.lv);F.up=1;SND.up(F.lv);G.flash=.35;const v=XS[F.lv];if(left>10){say('w_hair',3);say('x'+v,3,1)}for(let i=0;i<v;i++){const s=slot(i);burst(s.x,s.y-s.h*.5,3,['#fff',GOLD,'#ffb04a'],.6)}}}
+ /* 翻盘 */
+ if(F.cr){F.cr.k=F.sk;SND.climb(F.sk);if(F.sk>=BACK)blast()}
+ SND.hit(XS[F.lv],F.sk);shoot(XS[F.lv]);
+ /* 报数：最后十下一下一报 */
+ if(left===10){say('last',4)}else if(left<9&&left>0){VQ.length=0;say('d'+left,5)}else if(F.n%10===0&&left>0&&F.n<=200)say('c'+F.n,2,1);
+ if(F.n%10===0){F.gold=1;SND.ten()}
+ if(!F.rb&&F.best0>=10&&F.sk>F.best0&&left>6){F.rb=1;say('best',3,1);SND.win();burst(195,H*.2,30,[GOLD,'#fff','#ff7a2e'],1.4,1.3)}
+ if(!F.boss&&F.n>=F.N*.6&&!F.cr){F.boss={t:0,hit:0};say('w_boss_0',3);SND.gong()}
+ if(left===0)final()}
+function trip(){if(!F.sk||F.n>=F.N)return;F.trip+=1;F.sk=0;F.lv=Math.max(0,F.lv-1);F.g=F.th[F.lv];F.cr={k:0,t:0};SND.bad();G.shake=.35;if(F.trip%2)say('w_trip_0',2);else say('help',2)}
+function blast(){const n=20;F.cr=null;F.cap=0;F.p=.62;F.pt=.1;F.kill+=n;for(const f of F.foe.slice(0,n))fling(f,1.5);sortFoe();while(F.foe.length<34)addFoe();G.shake=.7;G.flash=.7;SND.boom();burst(195,H*.62,50,[GOLD,'#fff','#ff7a2e'],1.8,1.5);say('blast',4)}
+/* ===== 妖潮：前面 3 只看得清，后面是一片黑影 ===== */
+function addFoe(init){F.foe.push({s:F.foe.length,x:rnd(-1,1),d:1.3,w:rnd(0,6),fx:Math.random()<.5,h:0,X:0,D:1.3,init})}
+function sortFoe(){let i=0,r=0;while(i<F.foe.length){const bo=F.boss&&r<3,n=bo?2:r<2?3:r<4?4:5;for(let k=0;k<n&&i<F.foe.length;k++,i++){const f=F.foe[i];f.r=r;f.X=(bo?(k?1:-1)*(.8+.12*(r%2)):((k+.5)/n*2-1)*(r%2?.92:1)*.98)+Math.sin(f.w)*.08;f.D=r*.085+Math.cos(f.w)*.012;if(f.init){f.x=f.X;f.d=f.D;f.init=0}}r++}}
+const Y0=()=>H*.375,Y1=()=>H*.8,at=(x,p)=>{const q=clamp(p,0,1.05),y=lerp(Y0(),Y1(),Math.pow(q,.9)),s=lerp(.46,1.06,q);return{x:195+x*lerp(84,152,q),y,s}};
+const posF=f=>at(f.x,F.p-f.d);
+function fling(f,sp=1){const q=posF(f);if(F.p-f.d<=0)q.a=0;const i=F.foe.indexOf(f);i>=0&&F.foe.splice(i,1);if(F.fly.length<30)F.fly.push({x:q.x,y:q.y,h:168*q.s,vx:(q.x-195)*rnd(1.5,4)*sp+rnd(-160,160),vy:-rnd(420,900)*sp,r:0,vr:rnd(-14,14),t:0,dk:f.r>1});burst(q.x,q.y-60*q.s,4,['#fff',GOLD],.7)}
+/* 每一下，每个大圣扔一棍 */
+function shoot(x){const m=Math.min(x,12);for(let i=0;i<m;i++){const s=slot(i%x),tg=F.foe[i%Math.max(1,Math.min(F.foe.length,3+(x>5?8:x>2?3:0)))],q=tg?posF(tg):at(0,.3);F.shot.push({x0:s.x,y0:s.y-s.h*.7,x1:q.x,y1:q.y-70*q.s,s1:q.s,t:-i*.012,d:.2,r:rnd(0,6)})}F.hitAt=.2;F.pend=(F.pend||0)+x}
+function landed(){const x=F.pend;F.pend=0;F.kill+=x;const v=F.cr?Math.min(3,x):Math.min(x+(x>1?1:0),13);for(const f of F.foe.slice(0,v))fling(f);while(F.foe.length<34)addFoe();sortFoe();G.shake=Math.max(G.shake,.05+.03*F.lv);F.p-=F.cr?.012:.03+.008*F.lv;if(F.boss)F.boss.hit=1}
+/* ===== 大圣们站哪：第一个最大，在正中 ===== */
+const SL=(()=>{const o=[[0,0,1]];for(const[n,dy,k,wd]of[[1,.01,.8,0],[3,.035,.72,0],[5,.075,.62,300],[10,.115,.5,350]]){if(n===1)o.push([112,dy,k]);else if(n===3)o.push([-108,dy,k],[62,.05,.7],[-52,.05,.7]);else for(let i=0;i<n;i++)o.push([(i/(n-1)-.5)*wd,dy+(i%2)*.012,k])}return o})();
+const slot=i=>{const s=SL[i]||SL[0];return{x:195+(F&&XS[F.lv]===1&&i===0?0:s[0]),y:H*(.985-s[1]),h:Math.min(212,H*.25)*s[2]}};
+/* ===== 最后一下 ===== */
+function final(){VQ.length=0;hush();F.fin={t:0,h:0,f:0};F.cr=null;SND.gong();DB.best=Math.max(DB.best,F.sl);DB.rec.push({ts:Date.now(),n:F.n,sl:F.sl,k:F.kill,tr:F.trip,x:XS[F.top]});if(DB.rec.length>200)DB.rec.shift();save();PF.stat('try_done')}
+function updFin(dt){const q=F.fin;q.t+=dt;if(!q.v&&q.t>.5){q.v=1;say('w_hair',5);SND.up(4)}if(!q.h&&q.t>1.7){q.h=1;G.shake=1;G.flash=1;SND.boom();SND.boom(.18);for(const f of F.foe.slice())fling(f,1.9);F.boss&&(F.boss.gone=.001);burst(195,H*.45,70,[GOLD,'#fff','#ff7a2e','#ffb3cf'],2,1.8);say('w_win_0',5)}if(q.h&&!q.w&&q.t>2.1){q.w=1;SND.win()}
+ if(q.t>4.6){if(q.re){G.ph='end';F.et=9;return}G.ph='end';F.et=0;PF.wake(false);say('look',4);F.fin.t=9}}
+function replay(){F.lv=Math.max(F.lv,F.top);F.foe=[];for(let i=0;i<34;i++)addFoe(1);sortFoe();F.p=.78;F.boss={t:9,hit:0};F.fin={t:.5,h:0,re:1};G.ph='fight'}
+/* ===== 每一帧 ===== */
+function upd(dt){const f=F;f.t+=dt;f.hop+=dt;f.num=Math.max(0,f.num-dt*5);f.gold=Math.max(0,f.gold-dt*1.4);f.up=Math.max(0,(f.up||0)-dt*1.5);
+ for(const s of f.shot)s.t+=dt;f.shot=f.shot.filter(s=>s.t<s.d);if(f.hitAt!=null){f.hitAt-=dt;if(f.hitAt<=0){f.hitAt=null;landed()}}
+ for(const o of f.fly){o.t+=dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.vy+=1500*dt;o.r+=o.vr*dt}f.fly=f.fly.filter(o=>o.t<1.1&&o.y<H+200);
+ for(const e of f.foe){const k=1-Math.exp(-dt*7);e.x=lerp(e.x,e.X,k);e.d=lerp(e.d,e.D,k*.8)}
+ if(f.boss){f.boss.t+=dt;f.boss.hit=Math.max(0,f.boss.hit-dt*5);if(f.boss.gone)f.boss.gone+=dt}
+ if(f.fin){updFin(dt);return}
+ const idle=f.n?(PF.now()-f.last)/1000:0;f.idle=idle;if(f.n&&f.sk&&idle>comboLim())trip();
+ /* 妖潮前沿：一波一波压上来；倍数高顶得远；断了就扑到眼前 */
+ const q=f.n/f.N,left=f.N-f.n;let tg;if(!f.n)tg=.16;else if(f.cr)tg=idle>1.4?1.02:.94-.012*f.cr.k;else{const w=.5-.5*Math.cos(f.n/12*TAU);tg=(q<.2?.38:q<.6?.52:.6)+w*(q<.2?.05:.17)-f.lv*.02;if(left<=10)tg=lerp(.68,.9,1-left/10)}
+ f.pt=lerp(f.pt,tg,1-Math.exp(-dt*(f.cr?4:2)));f.p=lerp(f.p,f.pt,1-Math.exp(-dt*(f.cr?3.2:2.6)));f.dg=clamp((f.p-.36)/.56,0,1);
+ if(f.cr){f.cr.t+=dt;if(!f.cap&&idle>9){f.cap=1;say('w_cap_0',4);SND.gong()}else if(idle>4&&!f.cs&&!f.cap){f.cs=1;say('w_idle_0',1)}}
+ if(CAM.on){if(!det.visible||!det.feet){f.nf+=dt;if(f.nf>1.6){f.nf=-9;say(det.visible?'w_feet':'w_back',3)}}else f.nf=Math.min(0,f.nf+dt)}}
+let lt=0,slow=0;function frame(){PF.raf(frame);const n=PF.now(),dt=clamp((n-lt)/1000||0,0,.05);lt=n;if(CAM.on&&CAM.fps>0&&CAM.fps<20&&G.ph==='fight'){slow+=dt;if(slow>1.5&&DCAP>1){slow=0;DCAP=Math.max(1,DCAP*.78);resize()}}step(dt)}
+function step(dt){T+=dt;G.shake=Math.max(0,G.shake-dt*1.6);G.flash=Math.max(0,G.flash-dt*2.2);for(const p of G.parts){p.l-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=560*dt}G.parts=G.parts.filter(p=>p.l>0);if(G.ph==='fight')upd(dt);else if(G.ph==='end')F.et+=dt;else if(G.ph==='calib')updCal(dt);SND.run();if(ready)draw()}
+/* ===== 画 ===== */
+function draw(){c.setTransform(G.d,0,0,G.d,0,0);c.fillStyle='#2a1430';c.fillRect(0,0,PW,PH);G.btn=[];c.save();c.translate(OX,0);c.scale(Z,Z);c.beginPath();c.rect(0,0,W,H);c.clip();if(G.shake>0&&G.ph==='fight'){const a=G.shake*16;c.translate(rnd(-a,a),rnd(-a,a))}
+ if(G.ph==='home')dHome();else if(G.ph==='calib')dCal();else if(G.ph==='fight')dFight();else dEnd();
+ for(const p of G.parts){c.globalAlpha=clamp(p.l*3,0,1);c.fillStyle=p.col;star(p.x,p.y,p.r*1.3,p.rot+T*4);c.fill()}c.globalAlpha=1;if(G.flash>0){c.fillStyle=`rgba(255,250,220,${G.flash*.8})`;c.fillRect(-20,-20,W+40,H+40)}c.restore()}
+function bg(){const im=IM.bg,s=Math.max(W/im.width,H/im.height),w=im.width*s,h=im.height*s;c.drawImage(im,(W-w)/2,H-h,w,h)}
+function dFight(){const f=F;bg();const q=f.fin;
+ /* 越危险越红，连得越久越金 */
+ if(f.dg>.55&&!q){c.fillStyle=`rgba(190,16,20,${(f.dg-.55)*(f.cr?.62:.3)*(1+.25*Math.sin(T*9))})`;c.fillRect(-20,-20,W+40,H+40)}
+ const L=f.foe.map(e=>[e,posF(e)]).filter(([e])=>f.p-e.d>-.03).sort((a,b)=>a[1].y-b[1].y),bp=f.boss?clamp(f.boss.t*.8,0,1):0,by=f.boss?at(0,Math.max(.2,f.p-.1)):null;let bd=0;
+ const boss=()=>{if(!f.boss||bd)return;bd=1;const B=f.boss,g=B.gone||0,h=370*by.s*lerp(.5,1,bp);if(g){if(g<1.5)spr('bear',by.x+g*150,by.y-g*620+g*g*60,h*Math.max(.05,1-g*.62),{rot:g*9});return}const hurt=1-(f.N-f.n)/(f.N*.4);spr('bear',by.x+Math.sin(T*60)*B.hit*5+(hurt>.6?Math.sin(T*5)*8:0),by.y-B.hit*10-Math.abs(Math.sin(T*4))*5,h,{rot:Math.sin(T*(hurt>.6?5:2.4))*(hurt>.6?.09:.025),fl:B.hit>.55?.4:0,a:bp})};
+ for(const[e,p]of L){if(by&&p.y>by.y)boss();const dk=e.r>1,b=Math.abs(Math.sin(T*(f.cr?11:7)+e.w))*7*p.s;spr(dk?'dark':p.s>.72?'gob':'gobS',p.x,p.y-b,168*p.s,{fx:e.fx,rot:Math.sin(T*7+e.w)*.05,a:clamp((f.p-e.d+.03)*14,0,1)})}boss();
+ if(f.cap){const p=at(0,.95);spr('tang',p.x+Math.sin(T*22)*5,p.y-30,190,{rot:Math.sin(T*9)*.08})}
+ for(const o of f.fly)spr(o.dk?'dark':'gobS',o.x,o.y,o.h,{rot:o.r,a:clamp((1.1-o.t)*3,0,1)});
+ heroes();for(const s of f.shot){if(s.t<0)continue;const z=s.t/s.d,x=lerp(s.x0,s.x1,z),y=lerp(s.y0,s.y1,z)-Math.sin(z*Math.PI)*46,L2=lerp(86,58*s.s1+18,z);c.globalAlpha=.4;c.strokeStyle=GOLD;c.lineCap='round';c.lineWidth=11;c.beginPath();const z0=Math.max(0,z-.3);c.moveTo(lerp(s.x0,s.x1,z0),lerp(s.y0,s.y1,z0)-Math.sin(z0*Math.PI)*46);c.lineTo(x,y);c.stroke();c.globalAlpha=1;staff(x,y,L2,s.r+z*11)}
+ if(q)dFinal(q);
+ /* 悬浮的数字：真实下数 */
+ const na=q?clamp(1.15-q.t*1.1+.35,0,1)*(q.re?0:1):1;if(na>0){const t=''+f.n,fs=t.length>2?178:200,k=1+f.num*.13+(f.gold>.55?.16*(f.gold-.55)/.45:0);c.save();c.globalAlpha=na;c.translate(195,Math.max(ST+112,H*.155));c.scale(k,k);big(t,0,0,fs,f.gold>0||q?GOLD:'#fff',{lw:.15});c.restore()}
+ if(!q){const x=XS[f.lv];if(x>1||f.n){const k=1+(f.up||0)*.5;c.save();c.translate(16,H-58);c.scale(k,k);big('×'+x,0,0,x>9?70:78,x>1?GOLD:'#fff',{al:'left',lw:.17});c.restore()}
+  if(!f.n){big(CAM.on?'跳！':'点屏幕 = 跳',195,H*.6,CAM.on?96:44)}else if(f.up>.35){const v=XS[f.lv];c.save();c.globalAlpha=clamp(f.up*2,0,1);c.translate(195,H*.52);const k=1.25-f.up*.3+.2;c.scale(k,k);big('×'+v,0,0,150,GOLD);c.restore()}}}
+function staff(x,y,L,r){c.save();c.translate(x,y);c.rotate(r);const w=L*.13;c.fillStyle='#c3211c';c.strokeStyle=INK;c.lineWidth=Math.max(2,L*.03);c.fillRect(-L*.4,-w/2,L*.8,w);c.strokeRect(-L*.4,-w/2,L*.8,w);c.fillStyle=GOLD;for(const q of[-L/2,L*.3]){c.fillRect(q,-w*.7,L*.2,w*1.4);c.strokeRect(q,-w*.7,L*.2,w*1.4)}c.restore()}
+function heroes(){const f=F,x=XS[f.lv],q=f.fin;if(f.lv>1){const g=c.createLinearGradient(0,H*.72,0,H);g.addColorStop(0,'rgba(255,205,60,0)');g.addColorStop(1,`rgba(255,205,60,${.16+.13*f.lv})`);c.fillStyle=g;c.fillRect(0,H*.72,W,H*.28)}
+ for(let i=x-1;i>=0;i--){const s=slot(i),h=f.hop-i%5*.018,z=h<.36&&h>0?Math.sin(h/.36*Math.PI):0,air=h>0&&h<.3;let y=s.y-z*s.h*.24,X=s.x,hh=s.h;if(q&&q.t>.5&&q.t<1.9){const e=clamp((q.t-.6-i*.02)/1,0,1);y-=e*e*H*.52;hh*=1-e*.35;X=lerp(X,195+(X-195)*.6,e)}else if(q&&q.t>=1.9)y-=Math.abs(Math.sin(T*8+i))*26;
+  if(air||q&&q.t>.5&&q.t<1.9)spr(hh>150?'act':'actS',X,y+hh*.02,hh*.9,{ax:.44});else spr(hh>150?'hero':'heroS',X,y,hh)}}
+function dFinal(q){if(q.t<.5)return;const a=clamp((q.t-.5)*4,0,1)*clamp((4.4-q.t)*3,0,1);c.save();c.globalAlpha=a*(q.h?.55:.75);if(!q.h){const g=c.createLinearGradient(0,H*.5,0,H*.9);g.addColorStop(0,'rgba(60,8,20,.72)');g.addColorStop(1,'rgba(60,8,20,0)');c.fillStyle=g;c.fillRect(-20,-20,W+40,H+40)}c.translate(195,H*.42);c.rotate(T*.3);c.fillStyle='rgba(255,212,90,.35)';for(let i=0;i<14;i++){c.rotate(TAU/14);c.beginPath();c.moveTo(0,0);c.lineTo(-46,-H);c.lineTo(46,-H);c.fill()}c.restore();
+ const z=clamp((q.t-.65)*4,0,1);c.save();c.globalAlpha=a*z;c.translate(195,H*(q.re||q.t>1.5?.2:.36));const k=lerp(2.2,1,z);c.scale(k,k);c.rotate(-.05);big('毫毛大阵',0,0,84,GOLD,{n:BR,w:400,lw:.16});c.restore()}
+/* ===== 首页 ===== */
+function dHome(){bg();const y=ST+76;c.save();c.translate(195,y);c.rotate(-.03);big('毫毛大阵',0,0,82,GOLD,{n:BR,w:400,lw:.16});c.restore();tx('跳跳取经记 · 试玩一关',195,y+58,18,'#fff3d6');
+ const by=H*.61;spr('bear',300,by-70,190);for(const[x,s]of[[245,96],[345,100]])spr('gob',x,by-34,s,{fx:x>300});spr('hero',112,by-8+Math.sin(T*2)*2,260);
+ box(20,by+4,350,58,18,'#fff3d9',4);tx('连着跳不断，大圣就越来越多',195,by+24,19);tx('绊了别停，马上接着跳，还能翻盘',195,by+45,15,'#8a5a2a');
+ [50,100,200].forEach((n,i)=>btn('n'+n,n+' 下',20+i*119,by+76,112,46,()=>{DB.N=n;save();SND.tap()},{col:DB.N===n?'#ffd23f':'#fff3d9',f:21}));
+ btn('go','开跳！',40,by+138,310,66,()=>{SND.tap();DB.cam===false?start():calib()},{col:'#f4512e',tc:'#fff',f:32});
+ const y2=by+222;if(y2+34<H){btn('tap','不开摄像头，点屏幕试',20,y2,216,36,()=>{SND.tap();start()},{col:'#fff3d9',f:15});btn('rope',DB.rope?'绳声：开':'绳声：关',246,y2,124,36,()=>{DB.rope=!DB.rope;save();SND.tap()},{col:DB.rope?'#d8f0c0':'#fff3d9',f:15})}}
+/* ===== 站位：两米外看得见的大字 ===== */
+async function calib(){audio();G.ph='calib';G.cj=0;G.ok=0;G.tf=0;G.ct=0;G.cs=-9;G.err=0;G.msg='正在打开摄像头';det.reset();CAM.mic=!!DB.rope;PF.wake(true);try{await CAM.start();bandSplit(DB.rope?await MIC.on(AC,CAM.stream,t=>det.slap(t)):false)}catch(e){if(G.ph!=='calib'||e.message==='left')return;G.err=1;G.msg={denied:'摄像头没有被允许',nocam:'这里打不开摄像头',model:'识别没加载成功'}[e.message]||'摄像头出了点问题'}}
+function updCal(dt){if(!CAM.on||!CAM.frames||G.err)return;G.ct+=dt;const bd=!det.visible,nf=!bd&&!det.feet;if(bd||nf){G.msg=nf?'要看到脚':'往后退';G.tf=0;G.ok=0;if(T-G.cs>8){G.cs=T;say(nf?'w_feet':'w_back',3)}return}if(!G.tf){G.ok+=dt;G.msg='站好';if(G.ok<.8)return;G.tf=1;G.cj=0;SND.win();say('w_jump',3)}G.msg='跳 3 下'}
+function calJump(k){if(!G.tf)return;G.cj+=k;SND.tick(G.cj);if(G.cj>=3){G.tf=0;setTimeout(()=>{if(G.ph==='calib'){hush();start()}},350)}}
+function dCal(){c.fillStyle='#1a0f28';c.fillRect(0,0,W,H);if(CAM.on){CAM.draw(c,{x:0,y:0,w:W,h:H});c.fillStyle='rgba(20,8,30,.28)';c.fillRect(0,0,W,H)}
+ const f=Math.min(110,330/G.msg.length);big(G.msg,195,H*.2,f,G.tf?GOLD:'#fff');if(G.tf)big(G.cj+'/3',195,H*.2+110,80);
+ if(!CAM.on||!G.tf){box(24,H-190,342,84,18,'#fff3d9',4);tx('手机竖着放，大概到孩子腰那么高',195,H-162,18);tx('人退到 1.5 米左右，从头到脚都看得见',195,H-132,16,'#8a5a2a')}
+ btn('x','返回',24,H-84,G.err?164:120,50,()=>{CAM.stop();MIC.off();home()},{col:'#fff3d9',f:20});if(G.err)btn('t','点屏幕玩',202,H-84,164,50,()=>{CAM.stop();start()},{f:20})}
+function home(){hush();G.ph='home';F=null;G.parts=[];CAM.stop();MIC.off();bandSplit(false);PF.wake(false)}
+/* ===== 停下来，走近了再细看 ===== */
+function dEnd(){const f=F,e=f.et;bg();c.fillStyle='rgba(50,12,40,.45)';c.fillRect(0,0,W,H);const A=t=>clamp((e-t)*3,0,1),cnt=(v,t)=>Math.round(v*clamp((e-t)/.9,0,1));
+ const y0=ST+30;big('打赢黑熊精！',195,y0+26,48,GOLD,{n:BR,w:400,lw:.16});big(f.N,130,y0+118,92,'#fff',{lw:.15});tx('下',130+(f.N>99?92:66),y0+136,26,'#fff3d6');spr('hero',320,y0+206+Math.sin(T*3)*3,150);
+ const y=y0+218,R=DB.rec,pr=R[R.length-2],bx=20,bw=350;box(bx,y,bw,226,20,'#fff3d9',5);
+ const L=[['打飞妖怪',cnt(f.kill,.4)+' 只',pr&&f.kill>pr.k?`比上次多 ${f.kill-pr.k}`:''],['最长连跳',f.sl+' 下',f.best0&&f.sl>f.best0?'新纪录！':''],['最多变出','×'+XS[f.top],XS[f.top]===20?'到顶啦！':`再连几下就有 ×${XS[Math.min(4,f.top+1)]}`],['绊了几次',f.trip?f.trip+' 次':'一次没有','']];
+ L.forEach((l,i)=>{c.globalAlpha=A(.3+i*.25);const Y=y+36+i*51;tx(l[0],bx+22,Y,18,'#8a5a2a','left');tx(l[1],bx+118,Y,27,'#c9302a','left');if(l[2])tx(l[2],bx+bw-18,Y+1,14.5,'#2f8a3a','right',112)});c.globalAlpha=1;
+ const z=y+246;if(H-z-172>=92){c.save();rr(20,z,350,Math.max(92,H-z-172),20);c.clip();c.fillStyle='#3a1d6a';c.fillRect(20,z,350,400);c.filter='none';const bh=Math.max(92,H-z-172);spr('baigu',300,z+bh+70,190,{a:.55});c.restore();rr(20,z,350,bh,20);c.lineWidth=4;c.strokeStyle=INK;c.stroke();tx('下一关……',44,z+bh*.34,17,'#d9c4ff','left');big('白骨精',44,z+bh*.66,34,'#fff',{al:'left',n:BR,w:400})}
+ btn('re','再看一遍大招',20,H-150,350,48,()=>{SND.tap();replay()},{col:'#fff3d9',f:20});btn('ag','再来一次',20,H-88,226,62,()=>{SND.tap();G.parts=[];if(CAM.on){G.ph='calib';G.tf=0;G.ok=0;G.cs=T}else start()},{col:'#f4512e',tc:'#fff',f:28});btn('hm','首页',258,H-88,112,62,()=>{SND.tap();home()},{f:22})}
+/* ===== 输入 ===== */
+CAM.onPose=(lm,ft)=>{const j=+det.push(ft||PF.now(),lm,(PF.vid.videoWidth||3)/(PF.vid.videoHeight||4));if(!j)return;if(G.ph==='calib')return calJump(j);if(G.ph!=='fight'||F.fin)return;let ts=det.c.slice(-j).filter(t=>!F.n||t>F.last+90);const z=ts.length?ts[ts.length-1]:PF.now();if(ts.length<j){const a=F.n?F.last:z-j*400;ts=[...Array(j)].map((_,i)=>a+(z-a)*(i+1)/j)}ts.forEach(t=>jump(t))};
+PF.onDown((X,Y)=>{audio();if(X>=0){const x=(X-OX)/Z,y=Y/Z;for(let i=G.btn.length-1;i>=0;i--){const b=G.btn[i];if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){G.dn=b.id;G.dt=T;b.fn();return}}}if(!CAM.on&&G.ph==='fight'&&!F.fin)jump()});
+PF.onResize(resize);PF.onHide(h=>{if(h){save();hush();if(AC)AC.suspend().catch(()=>{})}else{audio();if(G.ph==='fight')PF.wake(true)}});
+window.DU={step,jump,G,DB,CAM,det,start,home,calib,final,trip,get F(){return F},get ready(){return ready}};
+resize();Promise.all([PF.font('700 40px Fredoka','1'),PF.font('40px "ZCOOL KuaiLe"','跳'),PF.font('40px "Ma Shan Zheng"','阵')]).finally(()=>PF.raf(frame));load();
+</script><script>(function(){var Q=window.__laQ=[];window.stat=function(n,p){try{if(window.LA&&LA.track){p?LA.track(n,p):LA.track(n)}else Q.push([n,p])}catch(e){}};var t=document.createElement('script');t.charset='UTF-8';t.id='LA_COLLECT';t.async=true;t.src='https://sdk.51.la/js-sdk-pro.min.js';t.onload=function(){try{LA.init({"id": "3SAo2dEjxZ2ZmK6O", "ck": "3SAo2dEjxZ2ZmK6O"});var q=Q.splice(0);for(var i=0;i<q.length;i++)stat(q[i][0],q[i][1])}catch(e){}};document.head.appendChild(t);var f=(new URLSearchParams(location.search).get('from')||'').slice(0,20);stat('open'+(f?'_'+f:''))})()</script></body></html>
