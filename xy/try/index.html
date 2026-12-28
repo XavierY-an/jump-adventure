@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>毫毛大阵 · 试玩</title><meta name="description" content="跳绳打小妖，护送唐僧去西天。打开就能玩，不用买设备。"><meta name="theme-color" content="#3a2160"><link rel="icon" href="../icon.png"><link rel="apple-touch-icon" href="../icon.png"><style>@font-face{font-family:"ZCOOL KuaiLe";font-display:swap;src:url(fonts/zk.woff?v=8) format("woff")}@font-face{font-family:"Ma Shan Zheng";font-display:swap;src:url(fonts/ms.woff?v=8) format("woff")}@font-face{font-family:"Fredoka";font-display:swap;font-weight:400 700;src:url(fonts/fd.woff2) format("woff2");unicode-range:U+20-7E,U+D7}:root{--st:env(safe-area-inset-top)}html,body{margin:0;height:100%;overflow:hidden;background:#3a2160;-webkit-user-select:none;user-select:none;touch-action:none}#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}</style></head><body><canvas id="cv" aria-label="跳跳取经记，跳绳打小妖的游戏"></canvas><script>/* 平台层：网页版。搬到微信小游戏时，只替换这个文件（wx 画布/存储/VisionKit/音频）。 */
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>毫毛大阵 · 试玩</title><meta name="description" content="跳绳打小妖，护送唐僧去西天。打开就能玩，不用买设备。"><meta name="theme-color" content="#3a2160"><link rel="icon" href="../icon.png"><link rel="apple-touch-icon" href="../icon.png"><style>@font-face{font-family:"ZCOOL KuaiLe";font-display:swap;src:url(fonts/zk.woff?v=9) format("woff")}@font-face{font-family:"Ma Shan Zheng";font-display:swap;src:url(fonts/ms.woff?v=9) format("woff")}@font-face{font-family:"Fredoka";font-display:swap;font-weight:400 700;src:url(fonts/fd.woff2) format("woff2");unicode-range:U+20-7E,U+D7}:root{--st:env(safe-area-inset-top)}html,body{margin:0;height:100%;overflow:hidden;background:#3a2160;-webkit-user-select:none;user-select:none;touch-action:none}#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}</style></head><body><canvas id="cv" aria-label="跳跳取经记，跳绳打小妖的游戏"></canvas><script>/* 平台层：网页版。搬到微信小游戏时，只替换这个文件（wx 画布/存储/VisionKit/音频）。 */
 'use strict';
 class Det{constructor(){this.minUp=.055;this.reset()}reset(){this.buf=[];this.state=0;this.last=0;this.sy=null;this.torso=null;this.visible=false;this.stillMs=0;this.lastT=0}
  push(t,lm){const dt=this.lastT?t-this.lastT:0;this.lastT=t;if(!lm){this.visible=false;return false}const v=i=>lm[i]&&(lm[i].visibility===undefined||lm[i].visibility>.5);if(!(v(11)&&v(12)&&v(23)&&v(24))){this.visible=false;return false}
@@ -28,7 +28,7 @@ let sil=null,WL=null;
 return{vid,Q,cv,cam,hideCbs:[],size:()=>({w:innerWidth,h:innerHeight,dpr:Math.min(2,devicePixelRatio||1),st:+getComputedStyle(document.documentElement).getPropertyValue('--st').replace('px','')||0}),
  get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
  raf:f=>requestAnimationFrame(f),now:()=>performance.now(),off(w,h){const o=document.createElement('canvas');o.width=Math.max(1,w|0);o.height=Math.max(1,h|0);return o},
- ver:'8',bytes:async u=>{const r=await fetch(u);if(!r.ok)throw 0;return r.arrayBuffer()},
+ ver:'9',bytes:async u=>{const r=await fetch(u);if(!r.ok)throw 0;return r.arrayBuffer()},
  img:src=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=src}),
  async pack(n){for(let i=0;i<400&&!window[n];i++)await new Promise(r=>setTimeout(r,100));return window[n]},
  newAC(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}return new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'})},
@@ -102,21 +102,28 @@ function noise(d,vol=.2,when=0,hp=800){if(!AC)return;if(!NB){NB=AC.createBuffer(
    冲刺从 30 下（约 15 秒）起，每天顶得住再加 5 下，最多 60 下（约 30 秒）；缓的时间约是冲刺的 1.5 倍。
    目标速度按孩子自己的平稳速度加两成（老够不着就降，顶得住再加），封顶 140：再快心率也涨不了多少，只会更容易绊 */
 const HI=360,CB=()=>clamp(DB.cad||100,75,125),TC=()=>Math.round(clamp(CB()*(DB.sf||1.2),84,140)),RL=()=>DB.rl||30;
-function plan(N,first,hi){const R=N<60?Math.max(10,Math.round(N*.4)):RL(),E=Math.round(R*1.35),max=first?1:Math.max(1,Math.floor((HI-hi)/(R*60/TC()))),r=[];let left=N,k=0;const tail=hi>=HI&&N>=60?20:R;
+function plan(N,first,hi){const R=N<60?Math.max(10,Math.round(N*.4)):RL(),E=Math.round(R*1.35),max=first?2:Math.max(2,Math.floor((HI-hi)/(R*60/TC()))),r=[];let left=N,k=0;const tail=hi>=HI&&N>=60?20:R;
  while(k<max){const q=k?R:tail;if(left<q+(k?E:0)+10)break;if(k){r.unshift({k:'ease',n:E});left-=E}r.unshift({k:'rush',n:q});left-=q;k++}
  if(left>0){const w=Math.min(left,first?60:30);if(left-w>0)r.unshift({k:'ease',n:left-w});r.unshift({k:'warm',n:w})}let a=0;return r.map(s=>({k:s.k,a,z:a+=s.n,ok:0,ts:[]}))}
-/* 每组最后一个大妖怪：最后一次平稳段现身，最后一次冲刺决战，最后一下倒 */
-function bossOf(S,gi){let i=S.length-1;const pv=S[i-1],z=S[i].z,a=pv?Math.max(pv.k==='warm'?Math.round(lerp(pv.a,pv.z,.6)):pv.a+4,z-90):S[i].a+2;return[{a,z,L:LVS[gi%PLN]}]}
+/* 每组最后一个大妖怪：最后一段才现身，带着小妖一起上，最后一下倒 */
+function bossOf(S,gi){const s=S[S.length-1];return[{a:s.a+1,z:s.z,L:LVS[gi%PLN]}]}
 const segNow=()=>F.seg[F.si]||F.seg[F.seg.length-1],cadNow=()=>{if(F.iv.length<3||F.idle>1.3)return 0;const a=F.iv.slice(-4);return 60/(a.reduce((x,y)=>x+y)/a.length)};
-function rhythm(dt){const f=F;while(f.si<f.seg.length-1&&f.n>=f.seg[f.si].z)endSeg();const s=segNow(),left=s.z-f.n,want=s.k==='rush'?TC():s.k==='warm'?CB()*.92:CB();f.tc=lerp(f.tc||want,want,1-Math.exp(-dt*1.3));f.heat=lerp(f.heat||0,s.k==='rush'?1:0,1-Math.exp(-dt*1.6));
+function rhythm(dt){const f=F;waveEnd();while(f.si<f.seg.length-1&&f.n>=f.seg[f.si].z)endSeg();const s=segNow(),left=s.z-f.n,want=s.k==='rush'?TC():CB()*lerp(.88,1.02,clamp(vis()/Math.max(1,crowd('ease')),0,1));f.tc=lerp(f.tc||want,want,1-Math.exp(-dt*1.3));f.heat=lerp(f.heat||0,s.k==='rush'?1:0,1-Math.exp(-dt*1.6));
  if(s.k!=='rush'&&f.si<f.seg.length-1&&left<=6&&left>0&&f.n&&!s.cue){s.cue=1;SND.cue();if(!f.cr)say('r_soon',2)}
  f.cad=lerp(f.cad||0,cadNow(),1-Math.exp(-dt*5));f.on=s.k==='rush'&&f.cad>=TC()*.94&&!f.cr;
- if(s.k==='rush'&&!f.cr&&f.n>s.a+6){s.t=(s.t||0)+dt;if(f.on){s.g=(s.g||0)+dt;if(s.g>3&&!s.sg){s.sg=1;say('r_good',1)}}else if(f.cad<TC()*.84){s.b=(s.b||0)+dt;if(s.b>2.2&&!s.sb){s.sb=1;say('r_quick',3)}}}}
-function endSeg(){const f=F,s=f.seg[f.si];f.si++;const n=f.seg[f.si];if(s.k==='rush'){const good=(s.g||0)>=(s.t||1)*.5;s.ok=good?1:0;f.rn++;f.rk+=s.ok;DB.hi+=(s.t||0)+3;if(!f.cr){for(const e of f.foe.slice()){f.kill++;pay(e);fling(e,1.3)}if(good)coin(20,195,H*.4);f.sp=0;SND.boom();G.flash=.45;G.shake=.45;if(good)f.ring=Math.min(1,f.ring+.25)}say(good?'r_ease':'r_ease2',3)}else{say('r_rush',4);SND.gong();G.flash=.25}
+ if(s.k==='rush'&&!f.cr&&f.n>s.a+6){s.t=(s.t||0)+dt;if(f.on){s.g=(s.g||0)+dt;0}if(!s.sb&&f.foe.some(e=>e.p>.8)){s.sb=1;say('r_quick',3)}}}
+/* 一波妖怪：数量定死，按时间往外冒，不等人。按他加把劲的速度正好打得完；跳慢了就堆到圈边，把圈砸破 */
+const KW=.92;
+function wave(s){const f=F,n=s.z-s.a,H=KW*bodies()*Math.max(6,n-3),L=[];let h=0;const c4=H>hpG(4)*2.6;if(c4)h+=hpG(4);let i=0;while(h<H){const x=Math.random(),k=i>1&&x<.3?2:i>2&&x<.46?3:1,q=packQ(k);L.push({k,q});h+=hpG(k)*q;i++}if(c4)L.splice(Math.ceil(L.length*.6),0,{k:4,q:1});f.wv={L,H:h,out:0,sp:0,t:0,rate:h/((n-3)*60/TC()),no:f.seg.slice(0,f.si+1).filter(q=>q.k==='rush').length};f.wv.tot=left_()}
+/* 这波还剩几只：没出场的加上场上的 */
+const left_=()=>F.wv?F.wv.L.reduce((a,e)=>a+e.q,0)+vis():0;
+/* 打完了就提前收；没打完就接着打，最多多打 20 下 */
+function waveEnd(){const f=F,s=f.seg[f.si],w=f.wv;if(!w||f.cr)return;const nx=f.seg[f.si+1],clr=!w.L.length&&!f.foe.length;if(clr&&f.n>s.a+3){s.clr=1;s.z=nx.a=Math.min(f.n,nx.z-4);if(f.n<s.z)return;endSeg()}else if(f.n>=s.z-1){const lim=Math.min(s.a+(s.n0||(s.n0=s.z-s.a))+20,nx.z-12);if(s.z<lim){s.z++;nx.a++}}}
+function endSeg(){const f=F,s=f.seg[f.si];f.si++;const n=f.seg[f.si];if(s.k==='rush'){const good=!!s.clr&&!s.cp;f.wv=null;s.ok=good?1:0;f.rn++;f.rk+=s.ok;DB.hi+=(s.t||0)+3;if(!f.cr){for(const e of f.foe.slice()){f.kill++;pay(e);fling(e,1.3)}if(good)coin(20,195,H*.4);f.sp=0;SND.boom();G.flash=.45;G.shake=.45;if(good)f.ring=Math.min(1,f.ring+.25)}say(good?'r_good':'r_ease2',3)}else if(n.k==='rush'){if(f.si<f.seg.length-1)wave(n);say('r_rush',4);SND.gong();G.flash=.25}
  if(f.si===f.seg.length-1)for(const e of f.foe.slice()){f.kill++;pay(e);fling(e,1.3)}
  f.ph={t:0,k:n.k}}
 /* 一组结束：学他的平稳速度，决定下次冲多久 */
-function learn(){const f=F,s=segNow();if(s.k==='rush'){s.ok=(s.g||0)>=(s.t||1)*.5?1:0;f.rn++;f.rk+=s.ok;DB.hi+=(s.t||0)+3}const e=f.ec.length>12?60/med(f.ec):0;if(e)DB.cad=Math.round(lerp(DB.cad||e,e,DB.cad?.35:1));if(f.rn&&f.rk===f.rn){if(DB.rd!==DB.d){DB.rd=DB.d;DB.rl=Math.min(60,RL()+5)}}else if(f.rn&&!f.rk)DB.rl=Math.max(20,RL()-5);if(f.rn){const q=f.rk/f.rn;DB.sf=clamp((DB.sf||1.2)+(q===1?.01:q<.34?-.04:0),1.06,1.25)}}
+function learn(){const f=F,s=segNow();if(s.k==='rush'){s.ok=s.cp?0:1;f.rn++;f.rk+=s.ok;DB.hi+=(s.t||0)+3}const e=f.ec.length>12?60/med(f.ec):0;if(e)DB.cad=Math.round(lerp(DB.cad||e,e,DB.cad?.35:1));if(f.rn&&f.rk===f.rn){if(DB.rd!==DB.d){DB.rd=DB.d;DB.rl=Math.min(60,RL()+5)}}else if(f.rn&&!f.rk)DB.rl=Math.max(20,RL()-5);if(f.rn){const q=f.rk/f.rn;DB.sf=clamp((DB.sf||1.2)+(q===1?.01:q<.34?-.04:0),1.06,1.25)}}
 /* ===== 声音：闭着眼也知道妖潮到哪了 ===== */
 const VO={},VQ=[];let VN=null;
 const vload=k=>VO[k]||(AC?VO[k]=PF.bytes('a/'+k+'.mp3?v='+PF.ver).then(b=>new Promise(r=>AC.decodeAudioData(b,r,()=>r(null)))).catch(()=>{VO[k]=null;return null}):null);
@@ -193,8 +200,8 @@ function burst(x,y,n,cols,sp=1,sz=1){if(G.parts.length>150)return;for(let i=0;i<
    F.n 真实下数，只会加。F.g 这一口气连跳了多少，绊了归零；跳到 F.need 叫出一个分身，分身当天一直留着。
    F.ring 安身圈：停下不跳才会破；破了师父被抓，连跳 10 下救回；一关被抓 3 次重打，下数照算，分身收回 */
 const med=a=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[b.length>>1]:0},bodies=()=>Math.min(MAXC+1,1+F.cl);
-const BACK=10; /* 绊了以后，连跳几下翻盘 */
-function start(){roll();if(DB.done>=DB.goal){DB.done=0;DB.cl=0}const gp=grp(),N=Math.max(gp.n,Math.min(20,DB.goal-DB.done)),first=!DB.done&&N>=80,seg=plan(N,first,DB.hi||0),bs=bossOf(seg,gp.i);F={N,seg,si:0,ec:[],rn:0,rk:0,heat:0,cad:0,ph:{t:9},bs,bi:0,cl:DB.cl,cl0:DB.cl,tg2:null,nx:0,chs:[Math.round(N*.4),...seg.slice(0,-1).filter(s=>s.k==='rush').map(s=>s.a+2)].filter(v=>v<bs[0].a-6).sort((a,b)=>a-b).filter((v,i,a)=>!i||v-a[i-1]>=30),coin:0,fl:[],pi:gp.i%PLN,hg:0,tg:null,need:needOf(),ring:1,cpt:0,gi:gp.i,of:gp.of,base:DB.done,L:LVS[gp.i%PLN],n:0,g:0,sk:0,sl:0,trip:0,t:0,last:0,iv:[],p:.12,pt:.12,cr:null,cap:0,kill:0,foe:[],fly:[],shot:[],hop:9,num:0,gold:0,fin:null,boss:null,idle:0,nf:0,best0:DB.best,rb:0,said:{},tm:0};mobs(F.pi);mobs((F.pi+1)%PLN);addFoe(.12,1);addFoe(.05,1);addFoe(.02,1);G.ph='fight';G.parts=[];PF.wake(true);PF.stat('try_start');for(let h=stepN();h<N;h+=stepN()){vload('m'+h);(N-h)%10||vload('l'+(N-h))}vload('n'+(F.base+N));say('pl'+F.pi,3);say('th'+F.need,2)}
+const BACK=10,bk=()=>Math.max(0,F.sk-(F.cr&&F.cr.s0||0)); /* 绊了以后，连跳几下翻盘 */
+function start(){roll();if(DB.done>=DB.goal){DB.done=0;DB.cl=0}const gp=grp(),N=Math.max(gp.n,Math.min(20,DB.goal-DB.done)),first=!DB.done&&N>=80,seg=plan(N,first,DB.hi||0),bs=bossOf(seg,gp.i);F={N,seg,si:0,ec:[],rn:0,rk:0,heat:0,cad:0,ph:{t:9},bs,bi:0,cl:DB.cl,cl0:DB.cl,tg2:null,nx:0,chs:[],coin:0,fl:[],pi:gp.i%PLN,hg:0,tg:null,need:needOf(),ring:1,cpt:0,gi:gp.i,of:gp.of,base:DB.done,L:LVS[gp.i%PLN],n:0,g:0,sk:0,sl:0,trip:0,t:0,last:0,iv:[],p:.12,pt:.12,cr:null,cap:0,kill:0,foe:[],fly:[],shot:[],hop:9,num:0,gold:0,fin:null,boss:null,idle:0,nf:0,best0:DB.best,rb:0,said:{},tm:0};mobs(F.pi);mobs((F.pi+1)%PLN);addFoe(.12,1);addFoe(.05,1);addFoe(.02,1);G.ph='fight';G.parts=[];PF.wake(true);PF.stat('try_start');for(let h=stepN();h<N;h+=stepN()){vload('m'+h);(N-h)%10||vload('l'+(N-h))}vload('n'+(F.base+N));say('pl'+F.pi,3);say('th'+F.need,2)}
 /* 多少下报一次：只报这一组的 */
 const stepN=()=>F.N>=200?50:F.N>=80?20:10;
 const comboLim=()=>clamp((F.iv.length>2?med(F.iv):.6)*2.1,1.1,1.8),beat=()=>F&&F.iv.length>2?clamp(med(F.iv),.28,.9):.5;
@@ -205,7 +212,7 @@ function jump(at){if(G.ph==='calib')return calJump(1);if(G.ph!=='fight'||F.n>=F.
  F.g++;if(F.need>=25&&F.need-F.g===10&&left>10&&!F.cr)say('h10',1);if(F.g>=F.need){F.g=0;F.hg++;F.up=1;F.pop=1;SND.up(2);G.flash=.3;if(F.cl>=MAXC){F.mega=1;F.msg='巨棒！';say('mega',4)}else{F.cl++;DB.cl=F.cl;F.msg='分身 +1';say('w_hair',4);const s=slot(bodies()-1);burst(s.x,s.y-s.h*.5,18,['#fff',GOLD,'#ffb04a'],.9)}F.need=needOf(F.cl);save()}
  F.ring=Math.min(1,F.ring+.02);
  /* 翻盘 */
- if(F.cr){F.cr.k=F.sk;SND.climb(F.sk);if(F.sk>=BACK)blast()}
+ if(F.cr){F.cr.k=bk();SND.climb(bk());if(bk()>=BACK)blast()}
  SND.rope();SND.hit(Math.min(3,bodies()),F.sk);strike();
  /* 报数：只有一种数字，就是已经跳了多少下 */
  if(left===12&&F.N>=30)say('fin',4);if(F.n%10===0){F.gold=1;SND.ten()}
@@ -224,40 +231,45 @@ const Y0=()=>Math.max(ST+196,H*.29),Y1=()=>H*.6,at=(x,p)=>{const q=clamp(p,0,1.0
 const bossUp=()=>F.boss&&!F.boss.gone;
 /* 血量：1 级小妖大约挨两下倒；分身多了，妖怪的血也跟着厚一点 */
 const unit=()=>1.6+.42*(bodies()-1),hpG=k=>Math.max(1,Math.round(unit()*GR[k].hp));
-/* 同时最多几只：分身越多来得越多 */
-const visM=()=>F.cl<3?5:F.cl<6?8:12,vis=()=>F.foe.reduce((a,e)=>a+liveQ(e),0),liveQ=e=>Math.max(1,Math.ceil(e.hp/e.max*e.q-.001));
-function nextK(){const f=F,r=Math.random(),w=segNow().k==='warm',c3=f.foe.filter(e=>e.lv===3).length;if(f.chs.length&&f.n>=f.chs[0]&&!f.foe.some(e=>e.lv===4)){f.chs.shift();return 4}if(f.n<f.N*.08)return 1;if(r<(w?.2:.32))return 2;if(r<(w?.28:.55)&&c3<(f.cl<6?1:2))return 3;return f.cl>=6&&r>.965&&!f.foe.some(e=>e.lv===4)?4:1}
+/* 眼前几只妖怪，就是该跳多快：慢的时候零星几只，快的时候一大群。分身越多，两头都涨 */
+const crowd=k=>{const t=F.cl<3?0:F.cl<6?1:2;return k==='rush'?[7,10,15][t]:k==='boss'?[4,6,9][t]:k==='warm'?[2,2,3][t]:[2,3,4][t]},few=()=>segNow().k!=='rush',vis=()=>F.foe.reduce((a,e)=>a+liveQ(e),0),liveQ=e=>Math.max(1,Math.ceil(e.hp/e.max*e.q-.001));
+function nextK(){const f=F,r=Math.random(),w=segNow().k==='warm',c3=f.foe.filter(e=>e.lv===3).length;if(f.chs.length&&f.n>=f.chs[0]&&!f.foe.some(e=>e.lv===4)){f.chs.shift();return 4}if(f.n<f.N*.08)return 1;if(r<(w?.2:.32))return 2;if(r<(w?.28:.55)&&c3<(few()?2:f.cl<6?1:2))return 3;return f.cl>=6&&r>.965&&!duel()&&!f.foe.some(e=>e.lv===4)?4:1}
 /* 1、2 级小妖会抱团：两三只一队，共用一条血条，血掉一截倒一只 */
-const packQ=k=>k>2?1:F.cl<3?1:F.cl<6?2:3;
-function addFoe(p0,k){const f=F,g=GR[k=k||nextK()],q=p0!=null?1:packQ(k);const ln=(bossUp()?[-1,1]:[-1,0,1]).map(l=>[l,f.foe.filter(e=>e.l===l).reduce((a,e)=>a+2-e.p,0)+Math.random()*.5]).sort((a,b)=>a[1]-b[1])[0][0],hp=hpG(k)*q,fl=k===2&&FLY[f.pi];if(k===4)say('w_boss0',3);
- const e={k:k-1,lv:k,q,q0:q,fy:fl?62:0,l:ln,x:ln*(bossUp()?.98:.86)+rnd(-.06,.06),p:p0??0,a:0,hp,max:hp,pd:0,sh:g.sh||0,v:g.v,w:rnd(0,6),fx:Math.random()<.5,hit:0,cd:.5,lg:0};f.foe.push(e);return e}
+const packQ=k=>k>2||few()?1:F.cl<3?1:F.cl<6?2:3;
+function addFoe(p0,k,q_){const f=F,sd=bossUp()||f.n&&f.si===f.seg.length-1,g=GR[k=k||nextK()],q=q_||(p0!=null?1:packQ(k));const ln=(sd?[-1,1]:f.wv?[-1,-.5,0,.5,1]:[-1,0,1]).map(l=>[l,f.foe.filter(e=>e.l===l).reduce((a,e)=>a+2-e.p,0)+Math.random()*.5]).sort((a,b)=>a[1]-b[1])[0][0],hp=Math.round(hpG(k)*q*(few()&&k<4?[1,1.4,2][F.cl<3?0:F.cl<6?1:2]:1)),fl=k===2&&FLY[f.pi];if(k===4)say('w_boss0',3);
+ const e={k:k-1,lv:k,q,q0:q,fy:fl?62:0,l:ln,x:ln*(sd?1.02:.86)+rnd(-.06,.06),p:p0??0,a:0,hp,max:hp,pd:0,sh:g.sh||0,v:g.v,w:rnd(0,6),fx:Math.random()<.5,hit:0,cd:.5,lg:0};f.foe.push(e);return e}
 const pay=e=>{const q=posF(e);coin(GR[e.lv].co*e.q0,q.x,q.y-90*q.s)};
 const toss=(e,x,y,s,sp=1)=>{F.fly.length<16&&F.fly.push({k:e.k,x,y,h:GR[e.lv].h*s,vx:(x<195?-1:1)*rnd(140,420)*sp,vy:-rnd(560,900)*sp,r:0,vr:rnd(-12,12),t:0})};
 /* 一队里的站位 */
 const SQ=[[0,0],[-34,10],[34,10]],SQ2=[[-22,0],[22,4]],offQ=(e,i)=>e.q0===1?[0,0]:e.q0===2?SQ2[i]:SQ[i];
 function fling(e,sp=1){const q=posF(e),i=F.foe.indexOf(e);i>=0&&F.foe.splice(i,1);if(F.tg===e)F.tg=null;if(F.tg2===e)F.tg2=null;for(let j=0;j<e.q;j++){const o=offQ(e,j);toss(e,q.x+o[0]*q.s,q.y+(o[1]-e.fy)*q.s,q.s,sp)}burst(q.x,q.y-(e.fy+60)*q.s,9,['#fff',GOLD,GR[e.lv].c],.9);F.kill+=e.q-1;if(e.lv===4){SND.boom();G.shake=Math.max(G.shake,.4)}}
 /* 选目标：谁离唐僧最近打谁；打到倒下为止。大妖怪在场时，小妖逼近了才先打小妖 */
-/* 决战：最后一段，小妖退下，单挑大妖怪 */
+/* 决战：最后一段。孙悟空的主棒专打大妖怪，分身对付它身边的小妖 */
 const duel=()=>F.si===F.seg.length-1&&bossUp();
 /* 分身有 6 个以上就分两路，各打各的，最多两个红圈 */
-const two=()=>F.cl>=6;
-function pickT(w=0){const f=F,K=w?'tg2':'tg',ot=w?f.tg:null,ok=e=>e&&(e===f.boss?bossUp():f.foe.includes(e)&&e.hp-e.pd>0),B=bossUp()?f.boss:null;if(B&&duel())return f[K]=B;const L=f.foe.filter(e=>ok(e)&&e!==ot).sort((a,b)=>b.p-a.p),near=L[0],cu=f[K];if(ok(cu)&&cu!==ot&&!(near&&near.p>.86&&cu.p<.7))return cu;return f[K]=w?near||(ok(ot)?ot:B):B&&!(near&&near.p>.74)?B:near||B}
+const two=()=>F.cl>=6||duel();
+function pickT(w=0){const f=F,K=w?'tg2':'tg',ot=w?f.tg:null,ok=e=>e&&(e===f.boss?bossUp():f.foe.includes(e)&&e.hp-e.pd>0),B=bossUp()?f.boss:null;if(B&&duel()&&!w)return f[K]=B;const L=f.foe.filter(e=>ok(e)&&e!==ot).sort((a,b)=>b.p-a.p),near=L[0],cu=f[K];if(ok(cu)&&cu!==ot&&!(near&&near.p>.86&&cu.p<.7))return cu;return f[K]=w?near||(ok(ot)?ot:B):B&&!(near&&near.p>.74)?B:near||B}
 /* 绳子点地：每个孙悟空扔一根，全朝红圈那只去 */
-function strike(){const f=F,n=bodies();f.big=0;if(f.mega){f.mega=0;const s=slot(0);f.shot.push({x0:s.x,y0:s.y-s.h*.6,x1:195,y1:at(0,.6).y,s1:1,k:1,t:0,d:.34,r:0,mega:1});return}
- for(let i=0;i<n;i++){const e=pickT(two()&&i%2?1:0);if(!e)return;const s=slot(i),dr=s.fx?1:-1,dm=1+(f.on&&!i?1:0);if(e!==f.boss)e.pd+=dm;f.shot.push({mn:!i,x0:s.x+dr*s.h*.3,y0:s.y-s.h*.6,e,dm,k:s.h/196,s1:1,x1:195,y1:at(0,.6).y,t:-i*Math.min(.045,.24/n),d:.19,r:rnd(0,6),hot:f.on})}}
+function strike(){const f=F,du=duel(),n=du?Math.max(2,bodies()):bodies();f.big=0;if(f.mega){f.mega=0;const s=slot(0);f.shot.push({x0:s.x,y0:s.y-s.h*.6,x1:195,y1:at(0,.6).y,s1:1,k:1,t:0,d:.34,r:0,mega:1});return}
+ for(let i=0;i<n;i++){const e=pickT(du?(i?1:0):two()&&i%2?1:0);if(!e)return;const s=slot(i%bodies()),dr=s.fx?1:-1,dm=1;if(e!==f.boss)e.pd+=dm;f.shot.push({mn:!i,x0:s.x+dr*s.h*.3,y0:s.y-s.h*.6,e,dm,k:s.h/196,s1:1,x1:195,y1:at(0,.6).y,t:-i*Math.min(.045,.24/n),d:.19,r:rnd(0,6),hot:f.on})}}
 function hitF(s){const f=F;if(s.mega){for(const e of f.foe.slice()){f.kill++;pay(e);fling(e,1.6)}if(bossUp())f.boss.hit=1;SND.boom();G.shake=.7;G.flash=.5;burst(195,H*.42,44,[GOLD,'#fff','#ff7a2e'],1.7,1.5);return}
  const e=s.e;if(e===f.boss){if(!bossUp())return;e.hit=1;e.p-=.012;if(s.mn)e.hp-=e.hp/Math.max(1,e.z-f.n+1);burst(s.x1,s.y1,bodies()>4?2:5,[GOLD,'#fff'],.7);return}
  if(!f.foe.includes(e))return;e.hp-=s.dm;e.pd=Math.max(0,e.pd-s.dm);e.hit=1;e.p=Math.max(.02,e.p-(e.lv===4?.008:.03));const q=posF(e),sh=e.sh&&e.hp>=e.max/2-.01;{const lq=liveQ(e);while(e.hp>0&&e.q>lq){e.q--;const o=offQ(e,e.q);toss(e,q.x+o[0]*q.s,q.y+(o[1]-e.fy)*q.s,q.s);f.kill++;SND.pop()}}if(e.sh){SND.clang(e.hp<=e.max/2);if(e.hp<=e.max/2&&!e.brk){e.brk=1;burst(q.x,q.y-60*q.s,14,['#b83c22','#d9a03a','#7a2a18'],1.1)}}burst(s.x1,s.y1,Math.ceil((sh?4:6)/Math.sqrt(bodies())/(bodies()>4?1.6:1)),[GOLD,'#fff'],.6);if(e.hp<=0){f.kill++;pay(e);fling(e);SND.pop()}}
 /* 妖怪往前走、砸圈、补人 */
 function march(dt){const f=F,ru=segNow().k==='rush',cr=f.cr,B=bossUp()?f.boss:null,left=f.N-f.n;if(!f.n)return;
- /* 导演：让最近的妖怪总在“有点悬”的位置。冲刺跳不够快，它就真的压到圈边 */
+ /* 平时有导演压着，零星几只不会真伤人；一波来了和决战时没人让他，全看跳得够不够快。
+    导演：让最近的妖怪总在“有点悬”的位置。冲刺跳不够快，它就真的压到圈边 */
  const tp=ru?.7+clamp((TC()-f.cad)/TC()*2,-.08,.45):segNow().k==='warm'?.36:.5+.16*Math.min(1,f.cl/8),m=clamp(1+(tp-Math.max(0,...f.foe.map(e=>e.p)))*2.8,.4,3);
  /* 要打掉多少血就来多少血的妖怪；数量看分身，速度要求不变 */
- const dps=(ru?TC()*.98:CB()*.74)/60*bodies();f.sp=(f.sp||0)+dt*m*dps*(B?.16:1)*(cr?0:1);const M=visM(),cap=duel()?0:B?(ru?2:1)*packQ(1):Math.round(M*(ru?1:segNow().k==='warm'?.6:.8)),ne=B?(ru?2:1):6;if(cr&&vis()<M*.8)f.sp+=dt*2.2*hpG(1);f.nx=f.nx||hpG(1)*packQ(1);if(f.chs.length&&f.n>=f.chs[0]&&!B&&!cr&&!f.foe.some(e=>e.lv===4)&&f.foe.length<=ne){f.chs.shift();addFoe(0,4)}if((f.sp>=f.nx||!f.foe.length&&!B&&f.t>.6)&&vis()<cap&&f.foe.length<ne){const e=addFoe();f.sp=Math.max(0,f.sp-e.max);f.nx=hpG(1)*packQ(1)*rnd(.8,1.3)}f.sp=Math.min(f.sp,hpG(1)*packQ(1)*2.2);
- const v=cr?.42:(ru?.17:.11)*m;for(const e of f.foe){e.a+=dt;e.hit=Math.max(0,e.hit-dt*6);e.lg=Math.max(0,e.lg-dt*4);const ah=!e.fy&&f.foe.find(o=>o!==e&&!o.fy&&o.l===e.l&&o.p>e.p&&o.p-e.p<.26);if(e.p<1)e.p=Math.min(1,e.p+v*e.v*dt*(ah?.15:1));else{e.cd-=dt;if(e.cd<=0&&!f.cap&&left>0){e.cd=1.15;e.lg=1;f.ring=Math.max(f.idle<2?.35:0,f.ring-[0,.04,.04,.05,.08][e.lv]);SND.crack();G.shake=Math.max(G.shake,.18);if(T-(f.dgT||-99)>9){f.dgT=T;say('dang',4)}if(f.ring<.5&&!f.wn){f.wn=1;say('warn',4)}}}}
- if(f.ring>.7)f.wn=0;if(B){const w=clamp((f.n-B.a)/(B.z-B.a),0,1),tp=cr?.97:duel()?.5+.18*w+clamp((TC()-f.cad)/TC()*1.7-.05,0,.5):.38;B.p=lerp(B.p,tp,1-Math.exp(-dt*(cr?2:1.2)));B.hit=Math.max(0,B.hit-dt*5);if(B.p>.9&&!f.cap&&(cr?f.idle>2:1)){B.cd=(B.cd||0)-dt;if(B.cd<=0){B.cd=1.1;B.hit=.6;f.ring=Math.max(cr?0:.35,f.ring-.07);SND.crack();G.shake=Math.max(G.shake,.2);if(T-(f.dgT||-99)>9){f.dgT=T;say('dang',4)}}}}
+ const du=duel(),sg=segNow(),wv=f.wv,tide=wv||du;if(wv){wv.t+=dt;if(!cr){wv.sp+=dt*wv.rate;const e=wv.L[0];if(e&&f.foe.length<9){const h=hpG(e.k)*e.q;if(wv.out<wv.H*.35?wv.t>.28*(wv.c||0):wv.out+h*.5<wv.H*.35+wv.sp*.72){wv.L.shift();wv.c=(wv.c||0)+1;wv.out+=h;addFoe(0,e.k,e.q)}}}}
+ const dps=(ru?TC()*.98:CB()*.74)/60*(du?Math.max(1,bodies()-1):bodies()),out=ru&&!du&&sg.z-f.n<=5;f.sp=(f.sp||0)+dt*(du?1:m)*dps*(cr||out?0:1);const M=crowd(du?'boss':sg.k),cap=wv||out?0:M,ne=du?4:ru?7:4;
+ /* 一大群：冲刺一开始就涌出来 */
+ if(ru&&!wv&&!cr&&!out&&vis()<M*.75&&f.n-sg.a<14)f.sp+=dt*hpG(1)*packQ(1)*5;
+ if(cr&&vis()<M*.8)f.sp+=dt*2.2*hpG(1);f.nx=f.nx||hpG(1)*packQ(1);if(f.chs.length&&f.n>=f.chs[0]&&!B&&!cr&&!f.foe.some(e=>e.lv===4)&&f.foe.length<=ne){f.chs.shift();addFoe(0,4)}if((f.sp>=f.nx||!f.foe.length&&!B&&!out&&!wv&&f.t>.6)&&vis()<cap&&f.foe.length<ne){const e=addFoe();f.sp=Math.max(0,f.sp-e.max);f.nx=hpG(1)*packQ(1)*rnd(.8,1.3)}f.sp=Math.min(f.sp,hpG(1)*packQ(1)*2.2);
+ const v=cr?.42:tide?.125:.11*m;for(const e of f.foe){e.a+=dt;e.hit=Math.max(0,e.hit-dt*6);e.lg=Math.max(0,e.lg-dt*4);const ah=!e.fy&&f.foe.find(o=>o!==e&&!o.fy&&o.l===e.l&&o.p>e.p&&o.p-e.p<(tide?.17:.26));if(e.p<1)e.p=Math.min(1,e.p+v*e.v*dt*(ah?.15:1));if(e.p>=1||tide&&e.p>.8&&ah){e.cd-=dt;if(e.cd<=0&&!f.cap&&left>0){e.cd=1.15;e.lg=1;f.ring=Math.max(f.idle<2&&!tide?.35:0,f.ring-[0,.05,.05,.07,.1][e.lv]*(e.q>1?1.4:1)*(tide?1:.8));SND.crack();G.shake=Math.max(G.shake,.18);if(T-(f.dgT||-99)>9){f.dgT=T;say('dang',4)}if(f.ring<.5&&!f.wn){f.wn=1;say('warn',4)}}}}
+ if(f.ring>.7)f.wn=0;if(B){const w=clamp((f.n-B.a)/(B.z-B.a),0,1),tp=cr?.97:duel()?.5+.18*w+clamp((TC()-f.cad)/TC()*1.7-.05,0,.5):.38;B.p=lerp(B.p,tp,1-Math.exp(-dt*(cr?2:1.2)));B.hit=Math.max(0,B.hit-dt*5);if(B.p>.9&&!f.cap&&(cr?f.idle>2:1)){B.cd=(B.cd||0)-dt;if(B.cd<=0){B.cd=1.1;B.hit=.6;f.ring=Math.max(cr||du?0:.35,f.ring-.07);SND.crack();G.shake=Math.max(G.shake,.2);if(T-(f.dgT||-99)>9){f.dgT=T;say('dang',4)}}}}
  f.p=lerp(f.p,Math.max(.08,...f.foe.map(e=>e.p),B?B.p*.9:0),1-Math.exp(-dt*5));
- if(f.ring<=0&&!f.cap&&cr){f.ring=0;f.cap=1;f.cpt++;SND.gong();G.flash=.3;if(f.cpt>=3)return lose();say(f.cpt===1?'w_cap_0':'cap2',5)}}
+ if(f.ring<=0&&!f.cap){if(!f.cr)f.cr={k:0,t:0,s0:f.sk};else f.cr.s0=f.sk;sg.cp=1;DB.sf=Math.max(1.06,(DB.sf||1.2)-.03);f.ring=0;f.cap=1;f.cpt++;SND.gong();G.flash=.3;if(f.cpt>=3)return lose();say(f.cpt===1?'w_cap_0':'cap2',5)}}
 /* 血条：前面的圆牌是等级；血少就一格一格，血多就一整条 */
 function bar(e,x,y,s){const L=GR[e.lv],n=e.max,cell=n<=10,wd=[0,56,56,74,104][e.lv]*s*(e.q0>1?1.25:1),h=(e.lv===4?14:11)*s,X=x-wd/2+7*s;rr(X-4,y-4,wd+8,h+8,5);c.fillStyle=INK;c.fill();c.fillStyle='#5a4650';c.fillRect(X,y,wd,h);const k=clamp(e.hp/n,0,1);c.fillStyle='#ff4b3a';c.fillRect(X,y,wd*k,h);if(e.sh&&k>.5){c.fillStyle=GOLD;c.fillRect(X+wd*.5,y,wd*(k-.5),h)}c.fillStyle=INK;const m=cell?n:e.q0;for(let i=1;i<m;i++)c.fillRect(X+wd*i/m-1.1,y,2.2,h);const r=(e.lv===4?15:12)*s;c.beginPath();c.arc(X-r*.6,y+h/2,r,0,TAU);c.fillStyle=L.c;c.fill();c.lineWidth=2.6*s;c.strokeStyle=INK;c.stroke();tx(e.lv,X-r*.6,y+h/2+1,r*1.45,'#fff')}
 function lock(x,y,s){const r=(50+3*Math.sin(T*9))*s;for(const[l,k]of[[9,INK],[5.5,'#ff3b2a']]){c.lineWidth=l*s;c.strokeStyle=k;c.beginPath();c.ellipse(x,y,r,r*.32,0,0,TAU);c.stroke()}}
@@ -278,7 +290,7 @@ function tally(){const f=F,w=152,h=92,x=8,y=H-h-10,R=25,cx=x+35,cy=y+35,up=f.pop
 function coin_(x,y,r){c.beginPath();c.arc(x,y,r,0,TAU);c.fillStyle='#ffc62e';c.fill();c.lineWidth=r*.28;c.strokeStyle='#8a5210';c.stroke();c.fillStyle='#8a5210';c.fillRect(x-r*.3,y-r*.3,r*.6,r*.6)}
 function coins_(){for(const o of F.fl){const y=o.y-o.t*62;c.globalAlpha=clamp((.9-o.t)*4,0,1);coin_(o.x-17,y,10);big(o.s,o.x-2,y,22,GOLD,{al:'left',lw:.2})}c.globalAlpha=1}
 /* 顶上：地方招牌、铜钱、节奏进度条 */
-const SGC={warm:['热身','#7cc23e'],ease:['平稳','#3f8fdc'],rush:['冲刺','#ff5a1f'],boss:['决战','#a040e0']};
+const SGC={warm:['热身','#7cc23e'],ease:['稳住','#3f8fdc'],rush:['快跳','#ff5a1f'],boss:['决战','#a040e0']};
 function hud(){const f=F,y=ST+6,sg=segNow(),last=f.seg.length-1,bs=f.si===last;
  /* 招牌 */
  box(8,y,136,42,9,'#7a3a16',4);c.strokeStyle='#e8a83a';c.lineWidth=2;rr(13,y+5,126,32,6);c.stroke();big(f.L.at,76,y+22,28,'#ffe08a',{n:BR,w:400,lw:.13,st:'#3a1608'});
@@ -286,13 +298,13 @@ function hud(){const f=F,y=ST+6,sg=segNow(),last=f.seg.length-1,bs=f.si===last;
  if(f.sk>4){big('连跳 '+f.sk,252,y+21,20,f.sk>=50?GOLD:'#fff',{lw:.2})}
  rr(W-86,y+4,78,34,17);c.fillStyle='rgba(30,14,26,.85)';c.fill();coin_(W-68,y+21,11);big(f.coin,W-52,y+22,20,GOLD,{al:'left',lw:.12});
  /* 进度条 */
- const X=10,Y=y+50,w=W-20-34,h=30,px=v=>X+w*clamp(v/f.N,0,1);rr(X-4,Y-4,w+8,h+8,12);c.fillStyle=INK;c.fill();c.save();rr(X,Y,w,h,9);c.clip();f.seg.forEach((s,i)=>{const k=i===last?SGC.boss:SGC[s.k],a=px(s.a),b=px(s.z),cur=i===f.si;c.fillStyle=k[1];c.globalAlpha=1;c.fillRect(a,Y,b-a,h);if(f.n<s.z){c.fillStyle='rgba(16,8,24,.55)';const p=Math.max(a,px(f.n));c.fillRect(p,Y,b-p,h)}if(cur){c.fillStyle=`rgba(255,255,255,${.1+.1*Math.sin(T*6)})`;c.fillRect(a,Y,b-a,h)}c.fillStyle=INK;c.fillRect(b-1.2,Y,2.4,h);const sw=b-a;if(sw>=18)tx(sw>=36?k[0]:k[0][0],(a+b)/2,Y+h/2+1,cur?17:14.5,cur||f.n>=s.z?'#fff':'#d8c8d8')});c.fillStyle='rgba(255,255,255,.22)';c.fillRect(X,Y,px(f.n)-X,8);c.restore();
+ const X=10,Y=y+50,w=W-20-34,h=30,px=v=>X+w*clamp(v/f.N,0,1);rr(X-4,Y-4,w+8,h+8,12);c.fillStyle=INK;c.fill();c.save();rr(X,Y,w,h,9);c.clip();f.seg.forEach((s,i)=>{const k=i===last?SGC.boss:SGC[s.k],a=px(s.a),b=px(s.z),cur=i===f.si;c.fillStyle=k[1];c.globalAlpha=1;c.fillRect(a,Y,b-a,h);if(f.n<s.z){c.fillStyle='rgba(16,8,24,.55)';const p=Math.max(a,px(f.n));c.fillRect(p,Y,b-p,h)}if(cur){c.fillStyle=`rgba(255,255,255,${.1+.1*Math.sin(T*6)})`;c.fillRect(a,Y,b-a,h)}c.fillStyle=INK;c.fillRect(b-1.2,Y,2.4,h);const sw=b-a;if(sw>=18){const lb=s.k==='rush'&&i<last?f.seg.slice(0,i+1).filter(q=>q.k==='rush').length+'波':k[0];tx(sw>=30?lb:lb[0],(a+b)/2,Y+h/2+1,cur?17:14.5,cur||f.n>=s.z?'#fff':'#d8c8d8')}});c.fillStyle='rgba(255,255,255,.22)';c.fillRect(X,Y,px(f.n)-X,8);c.restore();
  /* 终点的大妖怪头像 */
  const bx=X+w+14,by=Y+h/2,im=IM[f.L.b];c.beginPath();c.arc(bx,by,24,0,TAU);c.fillStyle=bs?'#a040e0':'#4a2a6a';c.fill();c.save();c.beginPath();c.arc(bx,by,22,0,TAU);c.clip();const iw=im.width,cr=Math.min(iw,im.height*.56);c.drawImage(im,(iw-cr)/2,0,cr,cr,bx-22,by-22,44,44);c.restore();c.lineWidth=4;c.strokeStyle=bs?GOLD:INK;c.beginPath();c.arc(bx,by,24,0,TAU);c.stroke();
  /* 走到哪了：金色箭头 */
  const mx=px(f.n),bo=Math.abs(Math.sin(T*5))*3;c.fillStyle='#fff';c.fillRect(mx-2,Y-5,4,h+10);c.beginPath();c.moveTo(mx,Y+h+1);c.lineTo(mx-12,Y+h+19+bo);c.lineTo(mx+12,Y+h+19+bo);c.closePath();c.fillStyle=GOLD;c.fill();c.lineWidth=3.5;c.strokeStyle=INK;c.stroke();
  /* 现在该干什么 */
- const lf=Math.max(0,sg.z-f.n),t=f.cr?(f.cap?`连跳 ${Math.max(0,BACK-f.sk)} 下，救回师父！`:`连跳 ${Math.max(0,BACK-f.sk)} 下，打退妖怪！`):bs?`决战${f.L.n}！还有 ${lf} 下`:sg.k==='rush'?`冲刺！还有 ${lf} 下`:sg.k==='warm'?`热身，慢慢跳　还有 ${lf} 下`:`稳稳跳　${lf} 下后冲刺`;const tw=Math.min(240,(c.font=`700 19px ${FN}`,c.measureText(t).width)),qx=clamp(mx,tw/2+26,W-tw/2-26);if(f.n)big(t,mx<W/2?Math.max(mx+22,10)+tw/2:Math.min(mx-22,W-10)-tw/2,Y+h+17,19,f.cr?'#ff7a5a':sg.k==='rush'?(f.on?GOLD:'#ffb08a'):'#fff',{lw:.2})}
+ const lf=Math.max(0,sg.z-f.n),t=f.cr?(f.cap?`连跳 ${Math.max(0,BACK-bk())} 下，救回师父！`:`连跳 ${Math.max(0,BACK-bk())} 下，打退妖怪！`):bs?f.foe.some(e=>e.p>.8)?`守住师父！还有 ${lf} 下`:`决战${f.L.n}　还有 ${lf} 下`:sg.k==='rush'?f.foe.some(e=>e.p>.8)?`守住师父！还剩 ${left_()} 只`:`第 ${f.wv?f.wv.no:1} 波妖怪　还剩 ${left_()} 只`:sg.k==='warm'?`热身，慢慢跳　还有 ${lf} 下`:`喘口气　还有 ${lf} 下`;const tw=Math.min(300,(c.font=`700 19px ${FN}`,c.measureText(t).width)),qx=clamp(mx,tw/2+26,W-tw/2-26);if(f.n)big(t,mx<W/2?Math.max(mx+22,10)+tw/2:Math.min(mx-22,W-10)-tw/2,Y+h+17,19,f.cr?'#ff7a5a':sg.k==='rush'?(f.on?GOLD:'#ffb08a'):'#fff',{lw:.2})}
 
 /* ===== 大圣们站哪：第一个最大，在正中 ===== */
 const SL=[[12,.03,1],[-58,.125,.74],[-118,.135,.7],[-152,.215,.58],[-92,.225,.56],[60,.215,.54],[118,.255,.5],[164,.27,.48],[-166,.305,.46],[-124,.31,.44],[128,.325,.42]];
@@ -336,7 +348,7 @@ function dFight(){const f=F;bg('',1.2);const q=f.fin;air();
  if(q&&!q.re){const na=clamp(1.5-q.t,0,1),t=''+(f.base+f.n);if(na>0){c.save();c.globalAlpha=na;big(t,195,H*.2,[200,200,200,170,130,104][t.length]||90,GOLD,{lw:.15});c.restore()}}
  if(!q){const h=f.heat||0;if(h>.02){const on=f.on?1:.45,g=c.createLinearGradient(0,0,W,0),k=`rgba(255,${f.on?170:70},20,`;g.addColorStop(0,k+.6*h*on+')');g.addColorStop(.16,k+'0)');g.addColorStop(.84,k+'0)');g.addColorStop(1,k+.6*h*on+')');c.fillStyle=g;c.fillRect(-20,-20,W+40,H+40);c.strokeStyle='rgba(255,240,200,.5)';c.lineWidth=3;c.beginPath();for(let i=0;i<10;i++){const z=(T*(1.1+i%3*.3)+i*.37)%1,x=i%2?W-6-i*3:6+i*3,y=H*(.9-z*.8);c.moveTo(x,y);c.lineTo(x,y+46*h)}c.stroke()}}
  if(!q){coins_();tally();score();hud()}
- if(!q){if(!f.n){who();big(CAM.on?'跳！':'点屏幕 = 跳',195,H*.6,CAM.on?84:40)}else if(f.ph.t<1.3){const r=f.ph.k==='rush',a=clamp((1.3-f.ph.t)*4,0,1),k=1+.5*clamp(1-f.ph.t*6,0,1);c.save();c.globalAlpha=a;c.translate(195,H*.47);c.scale(k,k);big(r?'冲刺！':'缓一缓',0,0,84,r?'#ff6a2a':'#9be8ff');c.restore()}else if(f.up>.2){c.save();c.globalAlpha=clamp(f.up*2.4,0,1);c.translate(195,H*.47);const k=1.3-f.up*.25;c.scale(k,k);const br=f.msg&&f.msg[0]==='断';big(f.msg||'',0,0,br?46:66,br?'#ffb0a0':GOLD,{n:FN});c.restore()}}}
+ if(!q){if(!f.n){who();big(CAM.on?'跳！':'点屏幕 = 跳',195,H*.6,CAM.on?84:40)}else if(f.ph.t<1.3){const r=f.ph.k==='rush',a=clamp((1.3-f.ph.t)*4,0,1),k=1+.5*clamp(1-f.ph.t*6,0,1);c.save();c.globalAlpha=a;c.translate(195,H*.47);c.scale(k,k);big(r?(f.wv?`来了 ${f.wv.tot} 只！`:'决战！'):'守住啦！',0,0,r&&f.wv?62:78,r?'#ff6a2a':'#9be8ff');c.restore()}else if(f.up>.2){c.save();c.globalAlpha=clamp(f.up*2.4,0,1);c.translate(195,H*.47);const k=1.3-f.up*.25;c.scale(k,k);const br=f.msg&&f.msg[0]==='断';big(f.msg||'',0,0,br?46:66,br?'#ffb0a0':GOLD,{n:FN});c.restore()}}}
 /* 盾牌：挨一下裂开，再挨一下碎掉 */
 function shield(e,x,y,h,al){const im=h>70?IM.shield:IM.shieldS,k=1+e.hit*.18;c.save();c.globalAlpha=al;c.translate(x+(e.hit>0?Math.sin(T*70)*4*e.hit:0),y);c.rotate(Math.sin(e.w)*.12);c.scale(k,k);c.drawImage(im,-h/2,-h/2,h,h);if(e.sh<e.sm||e.sm===1&&e.hit>0){c.strokeStyle='#1a0c08';c.lineWidth=h*.045;c.lineJoin='round';c.beginPath();for(const l of[[[-.05,-.46],[.06,-.2],[-.1,-.02],[.08,.2],[-.02,.46]],[[-.1,-.02],[-.28,.1],[-.42,.04]],[[.06,-.2],[.26,-.26],[.38,-.18]]])l.forEach((p,i)=>i?c.lineTo(p[0]*h,p[1]*h):c.moveTo(p[0]*h,p[1]*h));c.stroke()}if(e.hit>.6){c.globalCompositeOperation='lighter';c.globalAlpha=.5;c.drawImage(im,-h/2,-h/2,h,h)}c.restore()}
 /* 飞出去的金箍棒 */
@@ -388,7 +400,7 @@ function dFinal(q){if(q.t<.5)return;const a=clamp((q.t-.5)*4,0,1)*clamp((4.4-q.t
 /* ===== 首页 ===== */
 function dHome(){bg('bg');mobs(Math.min(grp().i,999)%PLN);const y=ST+76;c.save();c.translate(195,y);c.rotate(-.03);big('毫毛大阵',0,0,82,GOLD,{n:BR,w:400,lw:.16});c.restore();tx('跳跳取经记 · 试玩版',195,y+58,18,'#fff3d6');
  const by=H*.61;spr('bear',300,by-70,190);for(const[x,s,k]of[[240,120,0],[345,124,2]])mob(0,k,1,x,by-30,s,{fx:x>300});{const g=c.createRadialGradient(108,by-70,6,108,by-70,120);g.addColorStop(0,'rgba(255,226,110,.7)');g.addColorStop(1,'rgba(255,200,60,0)');c.fillStyle=g;c.fillRect(-20,by-200,260,220);c.lineWidth=7;c.strokeStyle=GOLD;c.beginPath();c.ellipse(108,by-16,84,22,0,0,TAU);c.stroke();spr('tang',148,by-36,150);wkf(6,84,by+2,226,0)}
- box(20,by+4,350,58,18,'#fff3d9',4);tx(`一口气连跳 ${needOf()} 下，叫一个分身`,195,by+24,19);tx('断了从零数；分身越多，妖怪也越多',195,by+45,15,'#8a5a2a');
+ box(20,by+4,350,58,18,'#fff3d9',4);tx(`一口气连跳 ${needOf()} 下，叫一个分身`,195,by+24,19);tx('妖怪一波波攻过来，打慢了就守不住师父',195,by+45,15,'#8a5a2a');
  roll();const gp=grp(),l=listOf(DB.goal,Math.min(DB.per,DB.goal)),dn=DB.done>0&&DB.done<DB.goal;box(20,by+72,350,56,18,'#fff3d9',4);tx('今天跳',40,by+101,18,'#8a5a2a','left');tx(DB.goal+' 下',104,by+101,28,'#c9302a','left',120);tx(dn?`已跳 ${DB.done}，剩 ${l.length-gp.i} 组`:`${l.length} 组，每组 ${l[0]} 下`,306,by+101,14.5,'#8a5a2a','right',96);box(314,by+81,46,38,12,GOLD,3);tx('改',337,by+101,20);G.btn.push({id:'ed',x:20,y:by+72,w:350,h:56,fn:()=>{SND.tap();ED={g:DB.goal,p:DB.per,s:''+DB.goal,f:1};G.ph='edit'}});
  btn('go',dn?'接着跳！':'开跳！',40,by+138,310,66,()=>{SND.tap();DB.cam===false?start():calib()},{col:'#f4512e',tc:'#fff',f:32});
  const y2=by+222;if(y2+34<H){btn('tap','不开摄像头，点屏幕试',20,y2,216,36,()=>{SND.tap();start()},{col:'#fff3d9',f:15});btn('rope',DB.rope?'绳声：开':'绳声：关',246,y2,124,36,()=>{DB.rope=!DB.rope;save();SND.tap()},{col:DB.rope?'#d8f0c0':'#fff3d9',f:15})}}
