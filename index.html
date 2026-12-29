@@ -1,12 +1,9 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>跳跳星球大冒险</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
 <script src="voice.js" defer></script>
 <script src="voice2.js" defer></script>
 <style>
@@ -40,8 +37,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 @keyframes bob{50%{transform:translateY(-6px)}}
 @keyframes wig{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
 </style>
-</head>
-<body>
+<style>@font-face{font-family:"ZCOOL KuaiLe";font-display:swap;src:url(fonts/zk.woff) format("woff")}@font-face{font-family:"Fredoka";font-weight:500;font-display:swap;src:url(xy/fonts/fd-500.woff2) format("woff2");unicode-range:U+0000-00FF}@font-face{font-family:"Fredoka";font-weight:600;font-display:swap;src:url(xy/fonts/fd-600.woff2) format("woff2");unicode-range:U+0000-00FF}@font-face{font-family:"Fredoka";font-weight:700;font-display:swap;src:url(xy/fonts/fd-700.woff2) format("woff2");unicode-range:U+0000-00FF}</style></head>
+<body><script>window.stat=function(){};try{document.cookie.split(';').forEach(function(c){var n=c.split('=')[0].trim();if(/^__(51|vtins)/.test(n)){var p=location.pathname.split('/'),q='';for(var i=0;i<p.length;i++){q+=(i?'/':'')+p[i];['',';domain='+location.hostname].forEach(function(d){[q||'/',q+'/'].forEach(function(z){document.cookie=n+'=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path='+z+d})})}}})}catch(e){}</script>
 <canvas id="cv" role="img" aria-label="游戏画面：主角跳绳打捣蛋怪"></canvas>
 <div id="tapzone" hidden></div>
 
@@ -1366,7 +1363,7 @@ class JumpDetector{
   return false}}
 const CAM={on:false,stream:null,pose:null,det:new JumpDetector(),busy:false,lm:null,frames:0};
 CAM.det.setSens(SET().sens);
-const PBASE='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
+const PBASE='mp/';
 const vid=document.createElement('video');vid.id='vid';vid.muted=true;vid.playsInline=true;vid.setAttribute('playsinline','');vid.autoplay=true;document.body.prepend(vid);
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.onload=res;s.onerror=()=>rej(new Error('load'));document.head.appendChild(s)})}
 async function camStart(){

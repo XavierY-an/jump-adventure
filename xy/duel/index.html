@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8">
+<html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>盘丝洞对决 · 跳跳取经记</title>
 <meta name="description" content="选孙悟空或唐僧，跳绳打蜘蛛精，三分钟一局">
@@ -97,7 +97,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,rnd=(a,b)
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const INK='#1c1712',GOLD='#f2c24e',DISP='Fredoka,"ZCOOL KuaiLe","PingFang SC","Microsoft YaHei",sans-serif',BR='"Ma Shan Zheng","KaiTi","STKaiti",serif';
 const Q=new URLSearchParams(location.search);
-const stat=(n)=>{try{window.LA&&LA.track&&LA.track(n)}catch(e){}};
+const stat=(n)=>{};
 /* ===== 存档 ===== */
 const KEY='pansi-v1',day=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 let DB={hp:100,win:0,meet:0,r:1.8,cam:true,rec:[]};try{Object.assign(DB,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
@@ -189,7 +189,7 @@ class Det{constructor(){this.minUp=.055;this.reset()}reset(){this.buf=[];this.st
  let base=-1,top=2;for(const b of this.buf){if(b[1]>base)base=b[1];if(b[1]<top)top=b[1]}const r=(base-this.sy)/this.torso,range=(base-top)/this.torso,up=Math.max(this.minUp,range*.5),down=up*.4;this.stillMs=range<.05?this.stillMs+dt:0;
  if(this.state===0){if(r>up&&t-this.last>200&&this.buf.length>4){this.state=1;this.last=t;return true}}else if(r<down||t-this.last>1000)this.state=0;return false}}
 const CAM={on:false,stream:null,pose:null,det:new Det(),busy:false,frames:0};
-let PB=/github\.io$/.test(location.hostname)?'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/':'../mp/';
+let PB='../../mp/';
 const vid=document.createElement('video');vid.id='vid';vid.muted=true;vid.playsInline=true;vid.setAttribute('playsinline','');vid.autoplay=true;document.body.prepend(vid);
 const script=src=>new Promise((a,b)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.onload=a;s.onerror=()=>b(new Error('load'));document.head.appendChild(s)});
 async function camStart(){if(CAM.on)return;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');let st;try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false})}catch(e){throw new Error(e&&e.name==='NotAllowedError'?'denied':'nocam')}
@@ -437,4 +437,4 @@ $('#hk').src=SVGU('wk');$('#ht').src=SVGU('t_idle');resize();home();
 const sab=getComputedStyle(document.documentElement);loadArt().then(()=>{(document.fonts?document.fonts.load('40px "Ma Shan Zheng"','妖怪'):Promise.resolve()).finally(()=>{DU.ready=true;requestAnimationFrame(frame)})});
 
 </script>
-<script>window.stat=function(){}</script></body></html>
+<script>window.stat=function(){};try{document.cookie.split(';').forEach(function(c){var n=c.split('=')[0].trim();if(/^__(51|vtins)/.test(n)){var p=location.pathname.split('/'),q='';for(var i=0;i<p.length;i++){q+=(i?'/':'')+p[i];['',';domain='+location.hostname].forEach(function(d){[q||'/',q+'/'].forEach(function(z){document.cookie=n+'=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path='+z+d})})}}})}catch(e){}</script></body></html>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>跳跳取经记｜跳绳打妖怪，变身齐天大圣</title>
 <meta name="claude:search" content="跳跳取经记是一个西游记主题的儿童跳绳体感小游戏。孩子在摄像头前跳绳，变身齐天大圣，每跳一下就打妖怪一下。卡通国风画面，有原著降妖关卡、法宝、灵宠和取经战报海报。">
@@ -16,7 +16,7 @@
 @font-face{font-family:"Fredoka";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/fd-600.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Fredoka";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/fd-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 </style>
-<script>window.stat=function(){}</script>
+<script>window.stat=function(){};try{document.cookie.split(';').forEach(function(c){var n=c.split('=')[0].trim();if(/^__(51|vtins)/.test(n)){var p=location.pathname.split('/'),q='';for(var i=0;i<p.length;i++){q+=(i?'/':'')+p[i];['',';domain='+location.hostname].forEach(function(d){[q||'/',q+'/'].forEach(function(z){document.cookie=n+'=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path='+z+d})})}}})}catch(e){}</script>
 <script src="voice.js?v=12" defer></script>
 <style>
 /* VOICE: 欢快、幼稚、像周六早上的动画片，每一下都“砰”的一声
@@ -1698,7 +1698,7 @@ class JumpDetector{
   return false}}
 const CAM={on:false,stream:null,pose:null,det:new JumpDetector(),busy:false,lm:null,frames:0};
 CAM.det.setSens(SET().sens);
-let PBASE=/github\.io$/.test(location.hostname)?'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/':'mp/';const PCDN='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
+let PBASE='../mp/';const PCDN='../mp/';
 const vid=document.createElement('video');vid.id='vid';vid.muted=true;vid.playsInline=true;vid.setAttribute('playsinline','');vid.autoplay=true;document.body.prepend(vid);
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.onload=res;s.onerror=()=>rej(new Error('load'));document.head.appendChild(s)})}
 async function camStart(){
