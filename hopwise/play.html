@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hopwise</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<style>html,body{height:100%;overflow:hidden;background:#1D1A5B}body{display:flex;flex-direction:column;height:100dvh}
+.bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:env(safe-area-inset-top) 14px 0;color:#fff;font-weight:900}
+.bar a{color:#fff;text-decoration:none;padding:10px 6px;font-size:17px}iframe{flex:1;min-height:0;width:100%;border:0;background:#12163a}
+@media(max-height:480px){.bar{min-height:38px}.bar a{padding:6px}}</style>
+</head>
+<body>
+<div class="bar"><a id="back" href="./">← 回 Hopwise</a><span id="name"></span><a id="full" href="#" target="_top">单独打开</a></div>
+<iframe id="game" title="游戏" allow="camera *; microphone *; autoplay *; fullscreen *; screen-wake-lock *; accelerometer *; gyroscope *" allowfullscreen></iframe>
+<script>
+(function(){
+  var G={"go": ["跳跳取经记", "jump-adventure/xy/go/", "sport"], "try": ["毫毛大阵", "jump-adventure/xy/try/", "sport"], "duel": ["盘丝洞对决", "jump-adventure/xy/duel/", "sport"], "jump": ["跳跳星球大冒险", "jump-adventure/", "sport"], "skip": ["Skip Town", "jump-adventure/skip/", "sport"], "world": ["小悟空学英语", "body-abc/world/", "english"], "army": ["小悟空军团", "body-abc/army/", "english"], "xiyou": ["西游记英语", "body-abc/xiyou/", "english"], "abc": ["Body ABC", "body-abc/", "english"], "play": ["英语试玩场", "body-abc/play/", "english"]};
+  var q=new URLSearchParams(location.search),k=G[q.get('g')]?q.get('g'):'go',g=G[k];
+  // 两个游戏各自部署在同一个 GitHub Pages 账号下
+  var root=/^(localhost|127\.)/.test(location.hostname)?location.origin+'/':'https://xaviery-an.github.io/';
+  var url=root+g[1],f=document.getElementById('game'),l=(q.get('l')||'').toLowerCase();
+  document.title=g[0]+' · Hopwise';document.getElementById('name').textContent=g[0];
+  document.getElementById('back').href=g[2]+'.html';document.getElementById('full').href=url;f.title=g[0];
+  if(k==='world'&&/^[a-z]$/.test(l))f.addEventListener('load',function(){try{var b=f.contentDocument.querySelector('button[data-l="'+l+'"]');if(b)b.click()}catch(e){}});
+  f.src=url;f.addEventListener('load',function(){f.focus()});
+})();
+</script>
+</body>
+</html>
